@@ -17,9 +17,11 @@ import (
 const ticksPerSecond = 100
 
 // ReadProcProcess reads a process below a Linux /proc root: the parent and the start from its stat (fields 4 and
-// 22 of proc(5), the start in ticks since the boot time of /proc/stat), and as its name the file name of argv[0],
-// the program it was started as: the native Claude Code runs as ~/.local/bin/claude, a link to a file named after
-// its version, which the kernel's name shows. A process without arguments, a kernel thread, keeps the kernel's name.
+// 22 of proc(5), the start in ticks since the boot time of /proc/stat), and as its program argv[0], the program it
+// was started as. The kernel's name does not tell Claude Code: the native Claude Code runs as ~/.local/bin/claude, a
+// link to a file named after its version, so the kernel names both it and the child it restarts as in code mode
+// 2.1.333, while argv[0] is claude and ~/.local/share/claude/versions/2.1.333. A process without arguments, a
+// kernel thread, keeps the kernel's name.
 func ReadProcProcess(root string, pid int) (Process, error) {
 	stat, err := procfs.ReadStat(root, pid)
 	if errors.Is(err, fs.ErrNotExist) {
@@ -44,14 +46,14 @@ func ReadProcProcess(root string, pid int) (Process, error) {
 	if err != nil {
 		return Process{}, err
 	}
-	name := stat.Name
+	program := stat.Name
 	if arguments, err := os.ReadFile(filepath.Join(root, strconv.Itoa(pid), "cmdline")); err == nil {
-		if program, _, _ := strings.Cut(string(arguments), "\x00"); program != "" {
-			name = filepath.Base(program)
+		if first, _, _ := strings.Cut(string(arguments), "\x00"); first != "" {
+			program = first
 		}
 	}
 	started := time.Unix(boot+ticks/ticksPerSecond, ticks%ticksPerSecond*int64(time.Second/ticksPerSecond))
-	return Process{Parent: parent, Name: name, Started: started}, nil
+	return Process{Parent: parent, Program: program, Started: started}, nil
 }
 
 // bootTime is the btime line of /proc/stat: the boot of the machine in seconds since the epoch.

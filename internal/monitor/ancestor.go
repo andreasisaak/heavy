@@ -5,13 +5,27 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"path/filepath"
 	"time"
 
 	"github.com/andreasisaak/heavy/internal/sessions"
 )
 
-// claudePrograms are the names a Claude Code process runs under: the native install, and node for an npm install.
+// claudePrograms are the file names a Claude Code process runs under: the native install as ~/.local/bin/claude,
+// and node for an npm install.
 var claudePrograms = map[string]bool{"claude": true, "node": true}
+
+// isClaudeCode reports whether a program is Claude Code: a file name of claudePrograms, or a version file in a
+// folder claude/versions/. The native Claude Code restarts itself as such a file, as in the experimental code mode
+// (CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1): the first process runs as claude, the child that holds the session as
+// ~/.local/share/claude/versions/2.1.333.
+func isClaudeCode(program string) bool {
+	if claudePrograms[filepath.Base(program)] {
+		return true
+	}
+	versions := filepath.Dir(program)
+	return filepath.Base(versions) == "versions" && filepath.Base(filepath.Dir(versions)) == "claude"
+}
 
 // locate is the target of --session, or the nearest Claude Code process above the monitor once its registration
 // is there; the search repeats every RetryPause until FindFor has passed. It returns ctx.Err() when ctx ends first.
@@ -63,13 +77,14 @@ func registeredClaude(deps Dependencies) (int, error) {
 const startRounding = 1
 
 // nearestClaude walks up from the parent of the monitor to the first process that runs a Claude Code program; 0
-// when the walk reaches PID 1, which is never Claude Code.
+// when the walk reaches PID 1, which is never Claude Code. Of a Claude Code that restarted itself it so finds the
+// child, which holds the session, and not the first process above it.
 func nearestClaude(deps Dependencies) (int, Process, error) {
 	process, err := deps.Process(deps.PID)
 	for err == nil && process.Parent > 1 {
 		pid := process.Parent
 		process, err = deps.Process(pid)
-		if err == nil && claudePrograms[process.Name] {
+		if err == nil && isClaudeCode(process.Program) {
 			return pid, process, nil
 		}
 	}

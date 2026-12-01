@@ -77,7 +77,7 @@ func TestMonitorDoesNotTakePIDOneForClaudeCode(t *testing.T) {
 	fixture := newFixture(t)
 	fixture.deps.FindFor = 50 * time.Millisecond
 	fixture.deps.RetryPause = 10 * time.Millisecond
-	fixture.deps.Process = tree{monitorPID: {Parent: 50, Name: "heavy"}, 50: {Parent: 1, Name: "sh"}, 1: {Name: "claude"}}.process
+	fixture.deps.Process = tree{monitorPID: {Parent: 50, Program: "heavy"}, 50: {Parent: 1, Program: "sh"}, 1: {Program: "claude"}}.process
 	fixture.register(t, 1, "s-launchd", "/")
 
 	err := start(t, fixture.deps).result(t)
@@ -91,7 +91,7 @@ func TestMonitorDoesNotTakePIDOneForClaudeCode(t *testing.T) {
 // a failed process lookup ends Run with its error at once instead of hiding it behind the search
 func TestMonitorWhoseProcessLookupFailsEndsWithThatError(t *testing.T) {
 	fixture := newFixture(t)
-	fixture.deps.Process = tree{monitorPID: {Parent: 50, Name: "heavy"}}.process
+	fixture.deps.Process = tree{monitorPID: {Parent: 50, Program: "heavy"}}.process
 
 	err := start(t, fixture.deps).result(t)
 

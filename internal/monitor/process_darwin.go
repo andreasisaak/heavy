@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
-	"path/filepath"
 	"time"
 
 	"golang.org/x/sys/unix"
@@ -23,16 +22,18 @@ func ReadProcess(pid int) (Process, error) {
 	start := info.Proc.P_starttime
 	return Process{
 		Parent:  int(info.Eproc.Ppid),
-		Name:    programName(pid, unix.ByteSliceToString(info.Proc.P_comm[:])),
+		Program: program(pid, unix.ByteSliceToString(info.Proc.P_comm[:])),
 		Started: time.Unix(start.Sec, int64(start.Usec)*int64(time.Microsecond)),
 	}, nil
 }
 
-// programName is the file name of argv[0], the program a process was started as: the native Claude Code runs as
-// ~/.local/bin/claude, a link to a file named after its version, which the kernel's name (P_comm) shows. The
-// arguments of a process of another user cannot be read; its kernel name stands in, since such a process is never
-// the user's Claude Code. kern.procargs2 holds argc, the executable path, padding and then argv.
-func programName(pid int, kernelName string) string {
+// program is argv[0], the program a process was started as. The kernel's name (P_comm) does not tell Claude Code:
+// the native Claude Code runs as ~/.local/bin/claude, a link to a file named after its version, so the kernel names
+// both it and the child it restarts as in code mode 2.1.333, while argv[0] is claude and
+// ~/.local/share/claude/versions/2.1.333 (probe 2026-12-01). The arguments of a process of another user cannot be
+// read; its kernel name stands in, since such a process is never the user's Claude Code. kern.procargs2 holds argc,
+// the executable path, padding and then argv.
+func program(pid int, kernelName string) string {
 	data, err := unix.SysctlRaw("kern.procargs2", pid)
 	if err != nil || len(data) < 4 {
 		return kernelName
@@ -44,7 +45,7 @@ func programName(pid int, kernelName string) string {
 	}
 	rest = bytes.TrimLeft(rest[end:], "\x00")
 	if end = bytes.IndexByte(rest, 0); end > 0 {
-		return filepath.Base(string(rest[:end]))
+		return string(rest[:end])
 	}
 	return kernelName
 }

@@ -217,7 +217,9 @@ build() {
 # shims and the session id go into CLAUDE_ENV_FILE before anything slow: with a binary its hook runs first and changed
 # sources build after it; without one build.sh writes the two lines itself, builds, and the hook writes them again,
 # which changes nothing. The hook registers the session under HEAVY_CLAUDE_PID, the parent of this shell, Claude Code:
-# its own parent is this shell when it runs as a child.
+# its own parent is this shell when it runs as a child. In code mode that is the child Claude Code restarted itself
+# as, which runs ~/.local/share/claude/versions/<version> and holds the session; the first process gets no
+# registration, and the monitor looks for the child.
 start() {
 	input=$(cat)
 	if [ -x "$1/bin/heavy" ]; then

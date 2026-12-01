@@ -42,11 +42,12 @@ type Dependencies struct {
 	OutageNotice time.Duration
 }
 
-// Process is what the monitor reads of a process: the PID of its parent, the name of its program as the kernel
-// keeps it (at most 16 bytes) and the time it started.
+// Process is what the monitor reads of a process: the PID of its parent, the program it was started as and the time
+// it started. The program is argv[0] as the process got it, such as /home/me/.local/bin/claude, or the kernel's
+// name of the process when its arguments cannot be read.
 type Process struct {
 	Parent  int
-	Name    string
+	Program string
 	Started time.Time
 }
 

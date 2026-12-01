@@ -84,9 +84,9 @@ var (
 
 func processTree() tree {
 	return tree{
-		monitorPID: {Parent: 50, Name: "heavy", Started: registered},
-		50:         {Parent: claudePID, Name: "sh", Started: registered},
-		claudePID:  {Parent: 1, Name: "claude", Started: claudeStart},
+		monitorPID: {Parent: 50, Program: "heavy", Started: registered},
+		50:         {Parent: claudePID, Program: "sh", Started: registered},
+		claudePID:  {Parent: 1, Program: "claude", Started: claudeStart},
 	}
 }
 

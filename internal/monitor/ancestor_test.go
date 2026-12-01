@@ -26,7 +26,7 @@ func TestMonitorSkipsARegisteredShellForTheNearestClaudeCode(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			fixture := newFixture(t)
 			processes := processTree()
-			processes[claudePID] = monitor.Process{Parent: 1, Name: name, Started: claudeStart}
+			processes[claudePID] = monitor.Process{Parent: 1, Program: name, Started: claudeStart}
 			fixture.deps.Process = processes.process
 			fixture.registerAt(t, 50, "s-dead", "/w/old", claudeStart.Add(-time.Hour))
 			fixture.register(t, claudePID, "s-1", "/w/app")
@@ -46,11 +46,55 @@ func TestMonitorInsideAnotherClaudeCodeWaitsForTheNearest(t *testing.T) {
 	fixture := newFixture(t)
 	fixture.deps.RetryPause = 20 * time.Millisecond
 	processes := processTree()
-	processes[claudePID] = monitor.Process{Parent: 60, Name: "claude", Started: claudeStart}
-	processes[60] = monitor.Process{Parent: 10, Name: "zsh", Started: claudeStart.Add(-time.Minute)}
-	processes[10] = monitor.Process{Parent: 1, Name: "claude", Started: claudeStart.Add(-time.Hour)}
+	processes[claudePID] = monitor.Process{Parent: 60, Program: "claude", Started: claudeStart}
+	processes[60] = monitor.Process{Parent: 10, Program: "zsh", Started: claudeStart.Add(-time.Minute)}
+	processes[10] = monitor.Process{Parent: 1, Program: "claude", Started: claudeStart.Add(-time.Hour)}
 	fixture.deps.Process = processes.process
 	fixture.register(t, 10, "s-outer", "/w/outer")
+	fake := startFakeDaemon(t, fixture.state)
+	run := start(t, fixture.deps)
+	noConnectionYet(t, fake)
+
+	fixture.register(t, claudePID, "s-inner", "/w/inner")
+
+	fake.subscribed(t, protocol.Subscribe{ClaudePID: claudePID})
+	run.stop(t)
+}
+
+// codeModeVersion is the program of a Claude Code that restarted itself for the experimental code mode
+// (CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1): the first process runs as claude, its child as the version file it runs.
+const codeModeVersion = "/home/agents/.local/share/claude/versions/2.1.333"
+
+// in code mode Claude Code restarts itself as a child that runs its version file; the child holds the session and
+// its registration, the first process none
+func TestMonitorFindsTheClaudeCodeThatRestartedForTheCodeMode(t *testing.T) {
+	fixture := newFixture(t)
+	processes := processTree()
+	processes[claudePID] = monitor.Process{Parent: 15, Program: codeModeVersion, Started: claudeStart}
+	processes[15] = monitor.Process{Parent: 1, Program: "claude", Started: claudeStart.Add(-2 * time.Second)}
+	fixture.deps.Process = processes.process
+	fixture.register(t, claudePID, "s-1", "/w/app")
+	fake := startFakeDaemon(t, fixture.state)
+	run := start(t, fixture.deps)
+
+	fake.subscribed(t, protocol.Subscribe{ClaudePID: claudePID})
+
+	run.stop(t)
+}
+
+// a Claude Code in code mode started from the Bash tool of another one in code mode: the monitor waits for the
+// registration of the inner child and never takes the registered outer child
+func TestMonitorInsideAnotherClaudeCodeInCodeModeWaitsForTheNearest(t *testing.T) {
+	fixture := newFixture(t)
+	fixture.deps.RetryPause = 20 * time.Millisecond
+	processes := processTree()
+	processes[claudePID] = monitor.Process{Parent: 15, Program: codeModeVersion, Started: claudeStart}
+	processes[15] = monitor.Process{Parent: 60, Program: "claude", Started: claudeStart.Add(-2 * time.Second)}
+	processes[60] = monitor.Process{Parent: 11, Program: "zsh", Started: claudeStart.Add(-time.Minute)}
+	processes[11] = monitor.Process{Parent: 10, Program: codeModeVersion, Started: claudeStart.Add(-time.Hour)}
+	processes[10] = monitor.Process{Parent: 1, Program: "claude", Started: claudeStart.Add(-time.Hour - 2*time.Second)}
+	fixture.deps.Process = processes.process
+	fixture.registerAt(t, 11, "s-outer", "/w/outer", claudeStart.Add(-time.Hour+time.Second))
 	fake := startFakeDaemon(t, fixture.state)
 	run := start(t, fixture.deps)
 	noConnectionYet(t, fake)
@@ -87,7 +131,7 @@ func TestMonitorTakesARegistrationWithinASecondOfTheStart(t *testing.T) {
 	t.Run("one second before", func(t *testing.T) {
 		fixture := newFixture(t)
 		processes := processTree()
-		processes[claudePID] = monitor.Process{Parent: 1, Name: "claude", Started: started}
+		processes[claudePID] = monitor.Process{Parent: 1, Program: "claude", Started: started}
 		fixture.deps.Process = processes.process
 		fixture.registerAt(t, claudePID, "s-1", "/w/app", claudeStart.Add(-time.Second))
 		fake := startFakeDaemon(t, fixture.state)
@@ -102,7 +146,7 @@ func TestMonitorTakesARegistrationWithinASecondOfTheStart(t *testing.T) {
 		fixture.deps.FindFor = 100 * time.Millisecond
 		fixture.deps.RetryPause = 20 * time.Millisecond
 		processes := processTree()
-		processes[claudePID] = monitor.Process{Parent: 1, Name: "claude", Started: started}
+		processes[claudePID] = monitor.Process{Parent: 1, Program: "claude", Started: started}
 		fixture.deps.Process = processes.process
 		fixture.registerAt(t, claudePID, "s-1", "/w/app", claudeStart.Add(-2*time.Second))
 
@@ -114,20 +158,25 @@ func TestMonitorTakesARegistrationWithinASecondOfTheStart(t *testing.T) {
 	})
 }
 
-// without a process running claude or node among the ancestors, registrations of other ancestors do not count
+// without a process running claude, node or a version file of claude/versions/ among the ancestors, registrations
+// of other ancestors do not count; the versions folder of another program does not make it Claude Code
 func TestMonitorWithoutAClaudeCodeAncestorEndsWithTheError(t *testing.T) {
-	fixture := newFixture(t)
-	fixture.deps.FindFor = 100 * time.Millisecond
-	fixture.deps.RetryPause = 20 * time.Millisecond
-	processes := processTree()
-	processes[claudePID] = monitor.Process{Parent: 1, Name: "zsh", Started: claudeStart}
-	fixture.deps.Process = processes.process
-	fixture.register(t, 50, "s-shell", "/w/shell")
-	fixture.register(t, claudePID, "s-zsh", "/w/zsh")
+	for _, program := range []string{"zsh", "/home/agents/.local/share/mise/versions/2.1.333", "/opt/versions/2.1.333"} {
+		t.Run(program, func(t *testing.T) {
+			fixture := newFixture(t)
+			fixture.deps.FindFor = 100 * time.Millisecond
+			fixture.deps.RetryPause = 20 * time.Millisecond
+			processes := processTree()
+			processes[claudePID] = monitor.Process{Parent: 1, Program: program, Started: claudeStart}
+			fixture.deps.Process = processes.process
+			fixture.register(t, 50, "s-shell", "/w/shell")
+			fixture.register(t, claudePID, "s-other", "/w/other")
 
-	err := start(t, fixture.deps).result(t)
+			err := start(t, fixture.deps).result(t)
 
-	if err == nil || err.Error() != noRegisteredAncestor {
-		t.Fatalf("Run = %v, want %q", err, noRegisteredAncestor)
+			if err == nil || err.Error() != noRegisteredAncestor {
+				t.Fatalf("Run = %v, want %q", err, noRegisteredAncestor)
+			}
+		})
 	}
 }
