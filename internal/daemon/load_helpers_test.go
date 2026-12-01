@@ -144,27 +144,22 @@ type heavyClient struct {
 	command *exec.Cmd
 	mutex   sync.Mutex
 	stdout  bytes.Buffer
-	errors  lockedBuffer
-	done    chan struct{}
-	exit    int
+	// errors is the file the client writes its stderr to itself. A buffer would take the lines through a goroutine
+	// of os/exec, which may copy the last line after Process.Wait has returned: under load the reason a client
+	// printed right before its end was missing (2026-12-01).
+	errors string
+	done   chan struct{}
+	exit   int
 }
 
-// lockedBuffer collects stderr of a client.
-type lockedBuffer struct {
-	mutex  sync.Mutex
-	buffer bytes.Buffer
-}
-
-func (b *lockedBuffer) Write(data []byte) (int, error) {
-	b.mutex.Lock()
-	defer b.mutex.Unlock()
-	return b.buffer.Write(data)
-}
-
-func (c *heavyClient) stderr() string {
-	c.errors.mutex.Lock()
-	defer c.errors.mutex.Unlock()
-	return c.errors.buffer.String()
+// stderr is what the client wrote to stderr; once the client ended, every line of it.
+func (c *heavyClient) stderr(t *testing.T) string {
+	t.Helper()
+	content, err := os.ReadFile(c.errors)
+	if err != nil {
+		t.Fatalf("reading the stderr of heavy %v: %v", c.command.Args, err)
+	}
+	return string(content)
 }
 
 func (c *heavyClient) Write(data []byte) (int, error) {
@@ -220,8 +215,13 @@ func (s *loadScene) remember(t *testing.T, label string, checkouts ...string) {
 // start runs heavy with the arguments in the repository; the command's group dies with the test.
 func (s *loadScene) start(t *testing.T, repository string, arguments ...string) *heavyClient {
 	t.Helper()
-	client := &heavyClient{command: exec.Command(s.binary, arguments...), done: make(chan struct{})}
-	client.command.Dir, client.command.Stdout, client.command.Stderr = repository, client, &client.errors
+	errors, err := os.Create(filepath.Join(t.TempDir(), "stderr"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer errors.Close()
+	client := &heavyClient{command: exec.Command(s.binary, arguments...), errors: errors.Name(), done: make(chan struct{})}
+	client.command.Dir, client.command.Stdout, client.command.Stderr = repository, client, errors
 	client.command.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	if err := client.command.Start(); err != nil {
 		t.Fatal(err)

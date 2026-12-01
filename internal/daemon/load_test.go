@@ -146,8 +146,8 @@ wait`)
 	if err != nil || string(output) != "heavy: stopped run "+id+" (stubborn)\n" {
 		t.Fatalf("--stop = %q, %v", output, err)
 	}
-	if status := younger.wait(t); status != 1 || !strings.Contains(younger.stderr(), "heavy: stopped by the user during its restart\n") {
-		t.Fatalf("the client ended with %d, stderr %q; want 1 and the reason", status, younger.stderr())
+	if status := younger.wait(t); status != 1 || !strings.Contains(younger.stderr(t), "heavy: stopped by the user during its restart\n") {
+		t.Fatalf("the client ended with %d, stderr %q; want 1 and the reason", status, younger.stderr(t))
 	}
 	// The client ends as soon as the daemon told it of the stop; the daemon writes the record of the run right after.
 	waitFor(t, func() bool { return strings.Contains(scene.historyLines(t), `"reason":"stopped"`) }, "the history record of the stopped run")
