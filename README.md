@@ -207,7 +207,7 @@ heavy: the queue daemon is unreachable since 00:03:11 (…); your runs keep runn
 
 On Linux the lines say `machine` where a Mac says `VM`.
 
-The end of a run reaches the session as the end of its background task.
+The end of a run reaches the session as the end of its background task. The hook gives that task the longest time limit Claude Code allows, two hours, because the wait in the queue counts against it.
 
 ### Shims
 

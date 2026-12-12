@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.2] - 2026-12-12
+
+### Fixed
+
+- A run the hook sends to the background no longer ends after 30 minutes. Claude Code stops a background call at its `timeout`, 30 minutes when the call names none, and the wait in the queue counts against it. The hook now sets the `timeout` of every call it rewrites to two hours, the longest Claude Code allows, also over a shorter one of the session. A `make ci` of 55 minutes in tour360v2 was stopped after 26 minutes, because the session had lost the habit of setting the limit itself after its history was summarized.
+
 ## [1.3.1] - 2026-12-01
 
 ### Fixed

@@ -15,7 +15,7 @@ func queued(command string) string {
 }
 
 func rewritten(command string) *toolInput {
-	return &toolInput{Command: command, Description: "example", RunInBackground: true}
+	return &toolInput{Command: command, Description: "example", Timeout: 7200000, RunInBackground: true}
 }
 
 func updated(response *answer) *toolInput {

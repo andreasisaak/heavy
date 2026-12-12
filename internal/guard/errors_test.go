@@ -71,7 +71,7 @@ func TestUpdatedInputKeepsEveryOtherFieldOfTheToolInput(t *testing.T) {
 	got := updated(newWorld(t).run(t, input))
 
 	check(t, "updated input", got, &toolInput{
-		Command: queued(fakeHeavy + " make ci"), Description: "Run the CI", Timeout: 600000, RunInBackground: true, DisableSandbox: true,
+		Command: queued(fakeHeavy + " make ci"), Description: "Run the CI", Timeout: 7200000, RunInBackground: true, DisableSandbox: true,
 	})
 }
 

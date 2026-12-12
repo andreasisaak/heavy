@@ -100,7 +100,7 @@ func rewrittenWith(t *testing.T, status string) hookAnswer {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want.HookSpecificOutput.UpdatedInput = map[string]json.RawMessage{"command": encoded, "run_in_background": json.RawMessage("true")}
+	want.HookSpecificOutput.UpdatedInput = map[string]json.RawMessage{"command": encoded, "run_in_background": json.RawMessage("true"), "timeout": json.RawMessage("7200000")}
 	// No monitor of the session is connected in these tests, so the context says how to start one (FR-29).
 	want.HookSpecificOutput.AdditionalContext = fmt.Sprintf(hookContext, status, command) +
 		" No heavy monitor is connected for this session; start Monitor with: heavy --monitor --session example-session"

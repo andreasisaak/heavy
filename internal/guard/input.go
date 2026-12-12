@@ -73,18 +73,24 @@ func (h hookInput) session() (string, error) {
 	return h.SessionID, nil
 }
 
-// updated is the tool input with the rewritten command, sent to the background.
+// backgroundLimit is the longest timeout in milliseconds Claude Code gives a background call; without one it stops
+// the call after 30 minutes, and it lowers a longer one to the limit of the session. The wait in the queue counts
+// against the limit, so no session can choose a fitting shorter one.
+const backgroundLimit = "7200000"
+
+// updated is the tool input with the rewritten command, sent to the background with the longest time limit.
 func (t toolInput) updated(command string) (map[string]json.RawMessage, error) {
 	encoded, err := encode(command)
 	if err != nil {
 		return nil, err
 	}
-	fields := make(map[string]json.RawMessage, len(t.fields)+1)
+	fields := make(map[string]json.RawMessage, len(t.fields)+2)
 	for name, value := range t.fields {
 		fields[name] = value
 	}
 	fields["command"] = encoded
 	fields["run_in_background"] = json.RawMessage("true")
+	fields["timeout"] = json.RawMessage(backgroundLimit)
 	return fields, nil
 }
 
