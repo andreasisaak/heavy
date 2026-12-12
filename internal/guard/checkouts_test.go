@@ -10,7 +10,6 @@ import (
 	"github.com/andreasisaak/heavy/internal/testkit"
 )
 
-// temporaryDirectory is an empty directory whose path holds only characters the shell takes as they are.
 func temporaryDirectory(t *testing.T) string {
 	t.Helper()
 	directory, err := os.MkdirTemp("", "guard-")
@@ -42,7 +41,6 @@ func git(t *testing.T, arguments ...string) {
 	}
 }
 
-// checkouts creates a main checkout and a worktree of the branch feature, neither with a project list.
 func checkouts(t *testing.T) (main, worktree string) {
 	t.Helper()
 	testkit.Home(t)
@@ -54,7 +52,6 @@ func checkouts(t *testing.T) (main, worktree string) {
 	return resolved(t, main), resolved(t, worktree)
 }
 
-// listed creates both checkouts listing make ci and make test, as when the branch carries the project list.
 func listed(t *testing.T) (main, worktree string) {
 	t.Helper()
 	main, worktree = checkouts(t)

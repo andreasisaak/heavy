@@ -7,17 +7,12 @@ import (
 	"path/filepath"
 )
 
-// Project is heavy in one checkout: whether the catalogue of heavy runners counts, the listed commands, and the
-// notes on what heavy left out of its .heavy.json. The zero value is heavy off.
 type Project struct {
 	Catalogue bool
 	Commands  []Entry
 	Warnings  []string
 }
 
-// ProjectOf returns heavy in directory: its checkout's .heavy.json plus the personal entry of its main checkout.
-// Either list turns the catalogue on; "enabled": false in the personal entry turns the .heavy.json and the
-// catalogue off and keeps the personal commands. Outside a checkout heavy is off.
 func ProjectOf(directory string, personal Personal) (Project, error) {
 	checkout, found, err := FindCheckout(directory)
 	if err != nil || !found {

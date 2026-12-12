@@ -2,7 +2,6 @@ package dashboard
 
 import "testing"
 
-// plan 6.3: ten values of the free memory become exactly ten blocks, the smallest ▁ and the largest █
 func TestSparklineMapsTenValuesFromTheirMinimumToTheirMaximum(t *testing.T) {
 	values := []int64{8 * gibibyte, 8 * gibibyte, 7 * gibibyte, 6 * gibibyte, 4 * gibibyte, 3 * gibibyte, 3 * gibibyte, 2 * gibibyte, 3 * gibibyte, 4 * gibibyte}
 

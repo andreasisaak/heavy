@@ -12,7 +12,6 @@ import (
 	"github.com/andreasisaak/heavy/internal/sampler"
 )
 
-// localProc writes the /proc of a Linux machine with eight processors and the given available memory.
 func localProc(t *testing.T, availableKilobytes string) string {
 	t.Helper()
 	proc := t.TempDir()
@@ -28,7 +27,6 @@ func localOptions(proc, groups string) *sampler.LocalOptions {
 	return &sampler.LocalOptions{ProcRoot: proc, CgroupRoot: groups, PageSize: 4096, Kill: func(int, syscall.Signal) error { return nil }}
 }
 
-// On native Linux the daemon measures the machine itself, without docker and without a helper container.
 func TestALocalDaemonMeasuresItsMachineWithoutDocker(t *testing.T) {
 	proc := localProc(t, "91750400")
 	current := startDaemonWith(t, protocol.Identity{}, func(options *daemon.Options) {

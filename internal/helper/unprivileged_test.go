@@ -10,8 +10,6 @@ import (
 	"github.com/andreasisaak/heavy/internal/helper"
 )
 
-// foreignFixture holds a tagged process in a container, a tagged one outside containers, and the process of
-// another user, whose environment this user may not read.
 func foreignFixture(t *testing.T) string {
 	t.Helper()
 	if os.Geteuid() == 0 {
@@ -31,7 +29,7 @@ func foreignFixture(t *testing.T) string {
 func TestUnprivilegedFindSkipsForeignProcessesAndThoseOutsideContainers(t *testing.T) {
 	root := foreignFixture(t)
 
-	processes, err := helper.Find(helper.Options{Root: root, Unprivileged: true}, "r1")
+	processes, err := helper.Find(helper.Options{Root: root, Mode: helper.AsTheUserOfTheDaemon}, "r1")
 
 	want := []helper.Process{{PID: 101, RSSBytes: 2048 * 1024, Container: containerA}}
 	if err != nil || !reflect.DeepEqual(processes, want) {
@@ -58,7 +56,7 @@ func TestUnprivilegedSignalSkipsAForeignProcess(t *testing.T) {
 		return nil
 	}
 
-	signaled, err := helper.SignalTagged(helper.Options{Root: root, Unprivileged: true, Kill: kill}, helper.Request{Type: "signal", Tag: "r1", Signal: "STOP", PIDs: []int{101, 900}})
+	signaled, err := helper.SignalTagged(helper.Options{Root: root, Mode: helper.AsTheUserOfTheDaemon, Kill: kill}, helper.Request{Type: "signal", Tag: "r1", Signal: "STOP", PIDs: []int{101, 900}})
 
 	want := helper.Signaled{Sent: []int{101}, Skipped: []int{900}}
 	if err != nil || !reflect.DeepEqual(signaled, want) || !reflect.DeepEqual(sent, []int{101}) {
@@ -99,7 +97,7 @@ func TestUnprivilegedUsageSkipsAProcessItMayNotRead(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	containers, err := helper.ContainerUsage(helper.Options{Root: root, Unprivileged: true})
+	containers, err := helper.ContainerUsage(helper.Options{Root: root, Mode: helper.AsTheUserOfTheDaemon})
 	_, privilegedError := helper.ContainerUsage(helper.Options{Root: root})
 
 	want := []helper.Container{{ID: containerA, RSSBytes: 2048 * 1024}}

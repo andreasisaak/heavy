@@ -18,8 +18,6 @@ func unusable(path, key, value, expected, instead string) string {
 	return "heavy: " + path + ": cannot use \"" + key + "\": " + value + ", expected " + expected + "; " + instead
 }
 
-// A list written for a newer heavy holds keys this heavy does not know: it reads the rest and says which keys it
-// left out. This is what keeps a session of an older version working beside a newer one.
 func TestPersonalListWithKeysOfANewerHeavyLoadsTheRest(t *testing.T) {
 	main := t.TempDir()
 	path := writeJSON(t, t.TempDir(), "config.json", object{
@@ -31,7 +29,8 @@ func TestPersonalListWithKeysOfANewerHeavyLoadsTheRest(t *testing.T) {
 	got := lists.LoadPersonal(path)
 
 	load := lists.DefaultLoad()
-	load.MaxParallel, load.MaxParallelSet = 5, true
+	named := 5
+	load.MaxParallel = &named
 	resolved, _ := filepath.EvalSymlinks(main)
 	want := lists.Personal{
 		Projects: map[string]lists.Switch{resolved: {Enabled: true, Commands: []lists.Entry{{Words: []string{"make", "e2e"}}, {Words: []string{"make", "ci"}}}}},
@@ -48,8 +47,6 @@ func TestPersonalListWithKeysOfANewerHeavyLoadsTheRest(t *testing.T) {
 	}
 }
 
-// A value heavy cannot use costs only what it stands for: the threshold keeps its default, the entry or the
-// project is left out, and the list counts as broken, so the daemon keeps the thresholds it had.
 func TestPersonalListWithValuesItCannotUseFallsBackPerValue(t *testing.T) {
 	main := t.TempDir()
 	resolved, _ := filepath.EvalSymlinks(main)
@@ -137,7 +134,6 @@ func TestPersonalListThatIsNoObjectOrNoJSONOrNoFileSwitchesNothing(t *testing.T)
 	}
 }
 
-// The same holds for .heavy.json, which a colleague with a newer heavy may have committed.
 func TestProjectListWithKeysOfANewerHeavyAndBrokenEntriesLoadsTheRest(t *testing.T) {
 	path := writeJSON(t, t.TempDir(), ".heavy.json", object{
 		"commands": []any{
@@ -189,7 +185,6 @@ func TestProjectListWithoutCommandsOrThatIsNoObjectListsNone(t *testing.T) {
 	}
 }
 
-// A project with a list heavy cannot read is still a project with heavy on: its catalogue counts.
 func TestProjectWithABrokenListKeepsTheCatalogueAndSaysWhatItLeftOut(t *testing.T) {
 	main := checkout(t, filepath.Join(t.TempDir(), "main"))
 	path := writeJSON(t, main, ".heavy.json", object{"commands": []any{1, "make ci"}})

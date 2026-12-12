@@ -1,7 +1,3 @@
-// Package protocol is the language of heavy's clients and its daemon: JSON lines over the
-// socket $STATE/daemon.sock. Every connection opens with a Hello in each direction, which
-// names the protocol, so a daemon and a client of different protocols notice it at once;
-// Messages follow, each with a type and the one payload of that type.
 package protocol
 
 import (
@@ -13,27 +9,19 @@ import (
 	"io"
 )
 
-// Version is the protocol this heavy speaks.
 const Version = 1
 
-// MaxLine is the longest line either side takes.
 const MaxLine = 4 << 20
 
-// Hello opens every connection, in both directions.
 type Hello struct {
 	Protocol int    `json:"protocol"`
 	Version  string `json:"version"`
 	Stamp    string `json:"stamp"`
-	// Error is the daemon's answer to a connection it refuses.
-	Error string `json:"error,omitempty"`
-	// Handover is the daemon's answer to a newer heavy: it ends, so the newer one starts its own.
-	Handover bool `json:"handover,omitempty"`
-	// Reader marks a heavy that only reads (guard, shim, herdr refresh, dashboard): it starts no daemon, so it
-	// replaces none either.
-	Reader bool `json:"reader,omitempty"`
+	Error    string `json:"error,omitempty"`
+	Handover bool   `json:"handover,omitempty"`
+	Reader   bool   `json:"reader,omitempty"`
 }
 
-// Write sends a hello or a message as one JSON line.
 func Write[T Hello | Message](writer io.Writer, value T) error {
 	data, err := json.Marshal(value)
 	if err != nil {
@@ -43,9 +31,6 @@ func Write[T Hello | Message](writer io.Writer, value T) error {
 	return err
 }
 
-// ReadHello reads the hello of the other side. A hello of another protocol comes back with its protocol number
-// alone, whatever else it holds, so the caller can name both protocols. A connection closed before its hello
-// gives io.EOF.
 func ReadHello(reader *bufio.Reader) (Hello, error) {
 	line, err := readLine(reader)
 	if err != nil {
@@ -67,8 +52,6 @@ func ReadHello(reader *bufio.Reader) (Hello, error) {
 	return hello, nil
 }
 
-// readLine reads one line without its line break, at most MaxLine bytes; io.EOF only when the other side closed
-// between lines.
 func readLine(reader *bufio.Reader) ([]byte, error) {
 	var line []byte
 	for {

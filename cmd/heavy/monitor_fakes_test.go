@@ -15,7 +15,6 @@ import (
 	"github.com/andreasisaak/heavy/internal/testkit"
 )
 
-// exitWithin waits for a started process and returns its exit status; after the limit the test fails.
 func exitWithin(t *testing.T, process *exec.Cmd, limit time.Duration) int {
 	t.Helper()
 	done := make(chan error, 1)
@@ -59,7 +58,6 @@ func startMonitor(t *testing.T, arguments ...string) (*exec.Cmd, *lockedBuffer, 
 	return monitor, stdout, stderr
 }
 
-// lockedBuffer takes the output of a running process while the test reads it.
 type lockedBuffer struct {
 	mutex  sync.Mutex
 	buffer bytes.Buffer
@@ -77,7 +75,6 @@ func (b *lockedBuffer) String() string {
 	return b.buffer.String()
 }
 
-// acceptHello takes the next connection and reads its hello; the deadline keeps a test from waiting for ever.
 func acceptHello(t *testing.T, listener net.Listener) (net.Conn, *bufio.Reader) {
 	t.Helper()
 	if err := listener.(*net.UnixListener).SetDeadline(time.Now().Add(5 * time.Second)); err != nil {
@@ -95,7 +92,6 @@ func acceptHello(t *testing.T, listener net.Listener) (net.Conn, *bufio.Reader) 
 	return link, reader
 }
 
-// acceptSubscription greets the next connection as the daemon and returns it with the subscription it asked for.
 func acceptSubscription(t *testing.T, listener net.Listener) (net.Conn, protocol.Subscribe) {
 	t.Helper()
 	link, reader := acceptHello(t, listener)
@@ -114,7 +110,6 @@ func answer[T protocol.Hello | protocol.Message](t *testing.T, link net.Conn, va
 	}
 }
 
-// waitForOutput waits until the output of a running process is exactly want.
 func waitForOutput(t *testing.T, output *lockedBuffer, want string) {
 	t.Helper()
 	deadline := time.Now().Add(5 * time.Second)

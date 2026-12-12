@@ -1,9 +1,3 @@
-// Package catalogue names the heavy runner a simple command starts: test runners, type and
-// static checks of a whole project, and builds, through any launcher it knows
-// (`docker compose exec web pnpm exec vitest run` is `vitest`), or a package script with a
-// heavy name (`pnpm typecheck`). A call is light when it names one to three source files,
-// when a linter gets a list of files, when it never ends (`--watch`, `test:watch`), when it
-// only prints help or a version, and when the catalogue does not name its program.
 package catalogue
 
 import (
@@ -13,13 +7,11 @@ import (
 	"github.com/andreasisaak/heavy/internal/shell"
 )
 
-// fileRunners take source files; requiredSubcommands and lightSubcommands refine them.
 var fileRunners = set(
 	"vitest", "jest", "playwright", "phpunit", "paratest", "pest", "pytest", "py.test", "mocha", "ava",
 	"cypress", "test-storybook", "vue-tsc", "tsc", "phpstan", "psalm", "mypy", "pyright", "eslint", "stylelint",
 )
 
-// alwaysRunners load the machine whatever they name: infection mutates the whole suite (FR-5).
 var alwaysRunners = set("infection")
 
 var (
@@ -29,7 +21,6 @@ var (
 	lightSubcommands = map[string]map[string]bool{"vitest": set("watch", "dev", "list", "init")}
 )
 
-// subcommandRunners start the heavy run with one of their subcommands.
 var subcommandRunners = map[string]map[string]bool{
 	"artisan":   set("test"),
 	"bun":       set("test"),
@@ -46,16 +37,13 @@ var subcommandRunners = map[string]map[string]bool{
 }
 
 var (
-	// targetedSubcommandRunners stay light for one to three files as well.
 	targetedSubcommandRunners = set("artisan", "bun", "deno")
-	// bareRunners are heavy without a subcommand too.
-	bareRunners       = set("deptrac")
-	watchOptions      = set("--watch", "--watchAll", "--watch-all", "--ui")
-	shortWatchRunners = set("vitest", "tsc", "vue-tsc")
-	helpOptions       = set("--help", "-h", "--version")
+	bareRunners               = set("deptrac")
+	watchOptions              = set("--watch", "--watchAll", "--watch-all", "--ui")
+	shortWatchRunners         = set("vitest", "tsc", "vue-tsc")
+	helpOptions               = set("--help", "-h", "--version")
 )
 
-// Runner names the heavy runner the simple command argv starts; heavy is false for a light call.
 func Runner(argv []string) (name string, heavy bool) {
 	words := CommandWords(argv)
 	if len(words) == 0 {
@@ -79,7 +67,6 @@ func Runner(argv []string) (name string, heavy bool) {
 	return "", false
 }
 
-// CommandWords are the words from the program on, with environment assignments and wrappers such as nice dropped.
 func CommandWords(argv []string) []string {
 	return shell.Normalize(argv)
 }
@@ -108,7 +95,7 @@ func programRunner(program string, arguments []string) (string, bool) {
 		if linters[program] {
 			return program, !LintsFilesOnly(arguments)
 		}
-		return program, !Targeted(arguments, valueOptions[program])
+		return program, !targeted(arguments, valueRuleOf(program))
 	}
 	if subcommands, found := subcommandRunners[program]; found {
 		if !hasSubcommand && bareRunners[program] {
@@ -117,7 +104,7 @@ func programRunner(program string, arguments []string) (string, bool) {
 		if !subcommands[subcommand] {
 			return "", false
 		}
-		if targetedSubcommandRunners[program] && Targeted(arguments, nil) {
+		if targetedSubcommandRunners[program] && targeted(arguments, assumeEveryLongOptionTakesAValue) {
 			return "", false
 		}
 		if bareRunners[program] {
@@ -128,7 +115,6 @@ func programRunner(program string, arguments []string) (string, bool) {
 	return "", false
 }
 
-// runs is false for a call that never ends or only prints help or a version.
 func runs(program string, arguments []string) bool {
 	if anyOf(arguments, watchOptions) || anyOf(arguments, helpOptions) {
 		return false

@@ -10,13 +10,10 @@ import (
 	"github.com/andreasisaak/heavy/internal/testkit"
 )
 
-// pathLineOf is the line with which a heavy, and other plugins, put a folder in front of PATH.
 func pathLineOf(folder string) string {
 	return "case \"$PATH\" in " + folder + ":*) ;; *) export PATH=" + folder + ":\"$PATH\" ;; esac\n"
 }
 
-// resumed is a session that started under heavy 0.x, went on under 1.0.x and is resumed under this heavy: the env
-// files of the earlier session starts lie in its folder, under the given numbers, and Claude Code applies them all.
 type resumed struct {
 	session, zero, one, plan, tools string
 	files                           []string
@@ -46,8 +43,6 @@ func newResumed(t *testing.T, zeroNumber, oneNumber string) resumed {
 	return r
 }
 
-// shell runs a script with the env files of the session applied in the order of their names, as Claude Code does
-// for every Bash call, in front of a PATH that ends with the real programs.
 func (r resumed) shell(t *testing.T, world herdrWorld, script string) string {
 	t.Helper()
 	files, err := filepath.Glob(filepath.Join(r.session, "*.sh"))
@@ -72,10 +67,6 @@ func (r resumed) shell(t *testing.T, world herdrWorld, script string) string {
 	return string(output)
 }
 
-// 2026-11-23: a session started under heavy 0.6.0 and resumed under 1.3.0 had the script shims of 0.6.0 on PATH,
-// and every uv call failed in their Python code. The session start of this heavy takes the shims of every earlier
-// heavy off the PATH of the session, wherever their env files stand in the order: only the shims behind the link
-// stay, the folder of the other plugin stays, and uv and make reach the real programs.
 func TestAResumedSessionRunsOnlyTheShimsOfThisHeavy(t *testing.T) {
 	for name, numbers := range map[string][2]string{
 		"earlier files first": {"4", "5"},
@@ -109,7 +100,6 @@ func TestAResumedSessionRunsOnlyTheShimsOfThisHeavy(t *testing.T) {
 			}
 			wantPath := filepath.Join(world.state, "current", "shims") + ":" + session.plan + ":" + session.tools + ":/usr/bin:/bin"
 			if numbers[0] > "6" {
-				// The other plugin has its line in the file of heavy 0.x, which Claude Code applies last here.
 				wantPath = session.plan + ":" + filepath.Join(world.state, "current", "shims") + ":" + session.tools + ":/usr/bin:/bin"
 			}
 			if got := session.shell(t, world, `printf %s "$PATH"`); got != wantPath {

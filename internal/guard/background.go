@@ -9,15 +9,9 @@ import (
 	"mvdan.cc/sh/v3/syntax"
 )
 
-// Background call forms that hooks keeping background output visible rewrite, port of hooks/background_forms.py.
-//
-// Such a hook (for example a personal PreToolUse guard that turns `cmd > file` into `cmd 2>&1 | tee file`) builds
-// its rewrite from the original command. When the heavy guard rewrites the same call, Claude Code runs whichever
-// rewrite finishes last, and `heavy` can go missing. The guard therefore denies a background heavy call in the
-// three forms these hooks rewrite: stdout into a file, a tee target in a directory that does not exist yet, and a
-// trailing `; echo "name $?"` without `exit`.
-
-// conflictingForm is why another hook would rewrite this background call, "" when such hooks leave it alone.
+// Another hook that keeps background output visible (for example one that turns `cmd > file` into
+// `cmd 2>&1 | tee file`) builds its rewrite from the original command; Claude Code runs whichever rewrite of the
+// same call finishes last, and `heavy` can go missing.
 func conflictingForm(current call, cwd string) string {
 	if writesStdoutToFile(current) {
 		return "stdout goes to a file"
@@ -31,7 +25,6 @@ func conflictingForm(current call, cwd string) string {
 	return ""
 }
 
-// writesStdoutToFile reports a redirect of stdout into a file other than /dev/null, outside substitutions.
 func writesStdoutToFile(current call) bool {
 	found := false
 	walkOutsideSubstitutions(current.file, func(node syntax.Node) bool {
@@ -53,8 +46,6 @@ func writesStdoutToFile(current call) bool {
 	return found
 }
 
-// teeTargetWithoutDirectory is the first tee file whose directory neither exists nor comes from an earlier mkdir;
-// a path the shell still expands ($, ~user) stays unchecked.
 func teeTargetWithoutDirectory(script shell.Script, cwd string) (string, bool) {
 	var created []string
 	for _, command := range script.Commands {
@@ -80,7 +71,6 @@ func teeTargetWithoutDirectory(script shell.Script, cwd string) (string, bool) {
 	return "", false
 }
 
-// endsWithStatusEcho reports a call that ends in `; echo … $? …`, whose status a hook would pass on with exit.
 func endsWithStatusEcho(current call) bool {
 	statements := current.file.Stmts
 	if len(statements) < 2 {
@@ -119,7 +109,6 @@ func homePath(path string) bool {
 	return path == "~" || strings.HasPrefix(path, "~/")
 }
 
-// absolute is the path from cwd, with ~ and ~/ for the home directory, as os.path.expanduser and normpath did.
 func absolute(path, cwd string) string {
 	if homePath(path) {
 		path = os.Getenv("HOME") + path[1:]

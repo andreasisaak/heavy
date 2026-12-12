@@ -4,8 +4,6 @@ import (
 	"mvdan.cc/sh/v3/syntax"
 )
 
-// place says where a statement sits: in the top-level list, inside if, while, until, for
-// or { } of that list, or anywhere else (subshell, case, function, substitution).
 type place int
 
 const (
@@ -14,7 +12,6 @@ const (
 	placeOther
 )
 
-// inside is the place of the statements of a compound command at the given place.
 func inside(at place) place {
 	if at == placeOther {
 		return placeOther
@@ -22,7 +19,6 @@ func inside(at place) place {
 	return placeClause
 }
 
-// walker appends the simple commands of one parsed source to the shared state.
 type walker struct {
 	state       *state
 	source      string
@@ -86,13 +82,10 @@ func (w *walker) command(command syntax.Command, at place, substituted bool) {
 	case *syntax.CoprocClause:
 		w.statement(node.Stmt, placeOther, substituted)
 	default:
-		// [[ ]], (( )), let: no simple command of their own, but substitutions inside.
 		w.substitutions(node)
 	}
 }
 
-// call appends a simple command, then the commands of its shell string, then those of
-// the substitutions in its words.
 func (w *walker) call(call *syntax.CallExpr, at place, substituted bool) {
 	var raw, arguments []string
 	for _, assign := range call.Assigns {
@@ -113,7 +106,6 @@ func (w *walker) call(call *syntax.CallExpr, at place, substituted bool) {
 	}
 }
 
-// declaration appends export, local, declare and the like as a command of their own, as 0.6 split them.
 func (w *walker) declaration(declaration *syntax.DeclClause, at place, substituted bool) {
 	raw := []string{declaration.Variant.Value}
 	for _, assign := range declaration.Args {
@@ -148,7 +140,6 @@ func (w *walker) add(raw, argv []string, offset int, at place, substituted bool)
 	}
 }
 
-// substitutions appends the commands of every $( ), backtick and <( ) inside node.
 func (w *walker) substitutions(node syntax.Node) {
 	syntax.Walk(node, func(child syntax.Node) bool {
 		switch inner := child.(type) {

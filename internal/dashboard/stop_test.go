@@ -9,7 +9,6 @@ import (
 	"github.com/andreasisaak/heavy/internal/protocol"
 )
 
-// plan 6.3: s asks `stop <label>? y/n` and sends nothing yet
 func TestStopKeyAsksFirst(t *testing.T) {
 	daemon := &fakeDaemon{}
 	model := pressAll(t, selecting(t, daemon, 0), letter('s'))
@@ -22,7 +21,6 @@ func TestStopKeyAsksFirst(t *testing.T) {
 	}
 }
 
-// plan 6.3: s then n sends nothing, s then y sends terminate for the run
 func TestStopKeyEndsTheRunOnlyAfterYes(t *testing.T) {
 	cases := []struct {
 		name   string

@@ -16,8 +16,6 @@ import (
 	"github.com/andreasisaak/heavy/internal/testkit"
 )
 
-// fakeScript prints its name and each argument on a line of its own, holds when FAKE_HOLD names a file, copies
-// standard input with FAKE_STDIN and ends with FAKE_STATUS, as the fake of hooks/test_heavy_shim.py:22.
 const fakeScript = `printf 'fake %s\n' "${0##*/}"
 for argument in "$@"; do printf '<%s>\n' "$argument"; done
 [ -z "${FAKE_HOLD:-}" ] || { touch "$FAKE_HOLD"; sleep 1; }
@@ -32,7 +30,6 @@ var (
 	pluginError     error
 )
 
-// TestMain removes the plugin layout the tests share.
 func TestMain(m *testing.M) {
 	code := m.Run()
 	if pluginDirectory != "" {
@@ -43,8 +40,6 @@ func TestMain(m *testing.M) {
 	os.Exit(code)
 }
 
-// plugin lays out a plugin as task 4.4 installs it: the built heavy as bin/heavy and every shim as a relative link
-// shims/<program> -> ../bin/heavy. It returns the plugin root.
 func plugin(t *testing.T) string {
 	t.Helper()
 	binary := testkit.BuildBinary(t)
@@ -96,7 +91,6 @@ func copyFile(source, target string) error {
 	return out.Close()
 }
 
-// fixture is one isolated session: the shared plugin, fake programs, a state directory, a home and a project.
 type fixture struct {
 	root    string
 	shims   string
@@ -143,7 +137,6 @@ func (f *fixture) writeProjectList(t *testing.T, content string) {
 	}
 }
 
-// environment is the whole environment of a call: the shims in front of the fakes, scratch home and state.
 func (f *fixture) environment(extra ...string) []string {
 	return append([]string{
 		"PATH=" + f.shims + ":" + f.fakes + ":/usr/bin:/bin", "HOME=" + f.home, "HEAVY_STATE_DIRECTORY=" + f.state,
@@ -156,7 +149,6 @@ type outcome struct {
 	stderr     string
 }
 
-// call runs the shim of program, as the shell starts it through PATH, and waits for its end.
 func (f *fixture) call(t *testing.T, directory string, environment []string, stdin, program string, arguments ...string) outcome {
 	t.Helper()
 	return run(t, filepath.Join(f.shims, program), directory, environment, stdin, arguments...)
@@ -186,7 +178,6 @@ func run(t *testing.T, path, directory string, environment []string, stdin strin
 	return outcome{exitStatus: command.ProcessState.ExitCode(), stdout: stdout.String(), stderr: stderr.String()}
 }
 
-// printed is what a fake prints for its arguments.
 func printed(program string, arguments ...string) string {
 	lines := []string{"fake " + program}
 	for _, argument := range arguments {

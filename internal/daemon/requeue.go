@@ -11,7 +11,6 @@ import (
 	"github.com/andreasisaak/heavy/internal/scheduler"
 )
 
-// historyRecord is the record of a command's end (design G11).
 func historyRecord(current *run, now time.Time, exitStatus int, reason string) history.Record {
 	return history.Record{
 		ID: current.id, Label: current.register.Label, Command: strings.Join(current.register.Command, " "),
@@ -22,8 +21,6 @@ func historyRecord(current *run, now time.Time, exitStatus int, reason string) h
 	}
 }
 
-// requeue records the end of a restarted run's command and lets the run wait again ahead of the waiting runs; its
-// client starts the command again once the run is admitted (design G5).
 func (s *server) requeue(current *run, exitStatus int) {
 	s.state.Lock()
 	defer s.state.Unlock()
@@ -52,7 +49,6 @@ func (s *server) requeue(current *run, exitStatus int) {
 	s.decideLocked()
 }
 
-// redStop ends the processes of a run whose client saw a red line (design G8, FR-26).
 func (s *server) redStop(current *run, line string) {
 	s.state.Lock()
 	defer s.state.Unlock()

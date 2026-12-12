@@ -29,7 +29,6 @@ func checkout(t *testing.T, path string, commands ...string) string {
 	return path
 }
 
-// labelOf names the run of a call split as the shell splits it, with no container known.
 func labelOf(t *testing.T, command, cwd string, personal lists.Personal) string {
 	t.Helper()
 	script, err := shell.Parse(command)
@@ -51,7 +50,6 @@ func noPersonal() lists.Personal {
 	return lists.Personal{Projects: map[string]lists.Switch{}, Load: lists.DefaultLoad()}
 }
 
-// test_heavy_label.py:29-46
 func TestHeavyCommandIsNamedByWhatMatched(t *testing.T) {
 	main := checkout(t, filepath.Join(t.TempDir(), "main"), "make ci", "make test-complete", "infra-test.sh")
 	if err := os.Mkdir(filepath.Join(main, "frontend"), 0o755); err != nil {
@@ -74,7 +72,6 @@ func TestHeavyCommandIsNamedByWhatMatched(t *testing.T) {
 	}
 }
 
-// test_heavy_label.py:49-60
 func TestOtherCommandIsNamedByItsMakeTargetOrProgram(t *testing.T) {
 	directory := t.TempDir()
 	cases := []struct{ command, want string }{
@@ -101,8 +98,6 @@ func TestCallOfOnlyWrappersIsNamedByItsFirstWord(t *testing.T) {
 	}
 }
 
-// test_heavy_label.py:63: 0.6 printed the name from a command line of its own; the Go client calls Label with
-// the personal list of the home directory, so this case loads it from there.
 func TestLabelUsesThePersonalListOfTheHome(t *testing.T) {
 	main := checkout(t, filepath.Join(t.TempDir(), "main"))
 	testkit.Home(t)

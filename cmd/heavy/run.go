@@ -13,7 +13,6 @@ import (
 	"github.com/andreasisaak/heavy/internal/statusview"
 )
 
-// runCommand is `heavy [--directory <dir>] [--agent <name>] <command> [arguments...]`.
 func runCommand(arguments []string, stdout, stderr io.Writer) int {
 	directory, err := os.Getwd()
 	if err != nil {
@@ -54,7 +53,6 @@ func runCommand(arguments []string, stdout, stderr io.Writer) int {
 	return exitUsage
 }
 
-// runStatus is `heavy --status [--json]`.
 func runStatus(arguments []string, stdout, stderr io.Writer) int {
 	asJSON := len(arguments) == 1 && arguments[0] == "--json"
 	if len(arguments) > 0 && !asJSON {
@@ -92,7 +90,6 @@ func runStatus(arguments []string, stdout, stderr io.Writer) int {
 	return 0
 }
 
-// runControl is `heavy --pause|--resume|--stop <id>`.
 func runControl(option string, arguments []string, stdout, stderr io.Writer) int {
 	if len(arguments) != 1 || arguments[0] == "" {
 		fmt.Fprintf(stderr, "heavy: %s needs a run id. %s\n", option, usage)
@@ -113,7 +110,6 @@ func runControl(option string, arguments []string, stdout, stderr io.Writer) int
 	return 0
 }
 
-// runForward is `heavy --forward <position>`.
 func runForward(arguments []string, stdout, stderr io.Writer) int {
 	position, err := strconv.Atoi(firstOf(arguments))
 	if len(arguments) != 1 || err != nil || !digits(arguments[0]) {
@@ -134,7 +130,6 @@ func runForward(arguments []string, stdout, stderr io.Writer) int {
 	return 0
 }
 
-// digits reports a position written as digits alone, as 0.6 took it.
 func digits(word string) bool {
 	for _, character := range word {
 		if character < '0' || character > '9' {
@@ -151,7 +146,6 @@ func firstOf(arguments []string) string {
 	return arguments[0]
 }
 
-// connectOptions reach the daemon of the state directory with this binary and its identity.
 func connectOptions() (daemon.ConnectOptions, error) {
 	binary, err := ownBinary()
 	if err != nil {

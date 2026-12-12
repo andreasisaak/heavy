@@ -13,12 +13,8 @@ import (
 	"github.com/andreasisaak/heavy/internal/protocol"
 )
 
-// hogID is the id of a container outside the runs in the fixture VM.
 var hogID = strings.Repeat("ab", 32)
 
-// plan 5.2 and FR-28: under memory pressure of 10 s a container of a checkout that belongs to no run reaches the
-// monitors with the main checkout of its compose project; a run's tagged process inside it does not count (critic
-// 5.1: docker compose exec into a container that ran before the run)
 func TestForeignContainerUnderPressureReachesTheMonitorsOfItsCheckout(t *testing.T) {
 	project := repository(t)
 	found, _, err := lists.FindCheckout(project)
@@ -53,7 +49,6 @@ func TestForeignContainerUnderPressureReachesTheMonitorsOfItsCheckout(t *testing
 	if !reflect.DeepEqual(notice, want) {
 		t.Fatalf("notice = %#v %+v, want %+v", notice, notice.Event, want.Event)
 	}
-	// G10 and G5: pressure means 10 s below the threshold
 	if noticedAfter < 10*time.Second {
 		t.Fatalf("the notice came %s after the pressure began, want at least 10s", noticedAfter)
 	}

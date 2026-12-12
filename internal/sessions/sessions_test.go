@@ -39,7 +39,6 @@ func TestMissingRegistrationIsAnErrorWithItsPath(t *testing.T) {
 	}
 }
 
-// The hook of a newer heavy may write fields the monitor of an older one does not know; it reads the rest.
 func TestRegistrationWithAFieldOfANewerHeavyReadsTheRest(t *testing.T) {
 	state := testkit.StateDir(t)
 	path := filepath.Join(state, "sessions", "8.json")
@@ -66,8 +65,6 @@ func TestRegistrationThatCannotBeWrittenNamesTheFolder(t *testing.T) {
 	}
 }
 
-// heavy-37 2026-11-08: registrations are never removed otherwise, so a session start drops those of Claude Code
-// processes that ended; a registration of a living process and files that are no registration stay
 func TestPruneRemovesTheRegistrationsOfEndedProcesses(t *testing.T) {
 	state := testkit.StateDir(t)
 	for _, pid := range []int{4242, 4343} {

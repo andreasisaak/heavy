@@ -6,13 +6,16 @@ import (
 	"syscall"
 )
 
-// signals maps the names of the protocol to the signals of the platform the helper runs on; the numbers of STOP
-// and CONT differ between darwin and linux.
 var signals = map[string]syscall.Signal{"STOP": syscall.SIGSTOP, "CONT": syscall.SIGCONT, "TERM": syscall.SIGTERM, "KILL": syscall.SIGKILL}
 
-// SignalTagged sends the signal to each PID that still carries the tag right before the signal (EC-3); a PID without
-// the tag or that ended meanwhile is skipped, and so are init and the PIDs kill(2) reads as groups (1 and below).
-// Unprivileged, the process of another user, which reused the PID, is skipped too.
+const initProcess = 1
+
+// kill(2) sends to the process group of the caller for 0, to every process it may signal for -1, and to the
+// process group -pid below that.
+func killSendsToMany(pid int) bool {
+	return pid <= 0
+}
+
 func SignalTagged(options Options, request Request) (Signaled, error) {
 	if request.Tag == "" {
 		return Signaled{}, errors.New("heavy: signal needs a tag")
@@ -23,12 +26,12 @@ func SignalTagged(options Options, request Request) (Signaled, error) {
 	}
 	signaled := Signaled{Sent: []int{}, Skipped: []int{}}
 	for _, pid := range request.PIDs {
-		if pid <= 1 {
+		if pid == initProcess || killSendsToMany(pid) {
 			signaled.Skipped = append(signaled.Skipped, pid)
 			continue
 		}
 		carries, err := tagged(options.Root, pid, request.Tag)
-		if err != nil && !vanished(err) && !(options.Unprivileged && foreign(err)) {
+		if err != nil && !vanished(err) && !options.Mode.outOfReach(err) {
 			return Signaled{}, fmt.Errorf("heavy: reading process %d: %w", pid, err)
 		}
 		if !carries {

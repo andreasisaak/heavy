@@ -15,7 +15,6 @@ import (
 
 const newerHeavy = `{"protocol":1,"version":"1.0.1","stamp":""}`
 
-// commandOf starts a command in a process group of its own, as a client does for its run, and returns the group.
 func commandOf(t *testing.T) int {
 	t.Helper()
 	command := exec.Command("sleep", "300.61")
@@ -30,7 +29,6 @@ func commandOf(t *testing.T) int {
 	return command.Process.Pid
 }
 
-// runningRun announces a run, takes its start and tells the daemon the process group of its command.
 func runningRun(t *testing.T, state string) (string, net.Conn) {
 	t.Helper()
 	answer, connection := register(t, state)
@@ -42,16 +40,11 @@ func runningRun(t *testing.T, state string) (string, net.Conn) {
 	if err := protocol.Write(connection, protocol.Message{Type: protocol.TypeStart, Start: &started}); err != nil {
 		t.Fatal(err)
 	}
-	// The daemon takes a pause only once it knows the process group, and control tries until then.
 	control(t, state, protocol.Message{Type: protocol.TypePause, Pause: &protocol.Target{ID: started.ID}})
 	control(t, state, protocol.Message{Type: protocol.TypeResume, Resume: &protocol.Target{ID: started.ID}})
 	return started.ID, connection
 }
 
-// The update of heavy on a busy machine: the daemon holds a running and a waiting run when the first heavy of the
-// newer version greets it. It ends at once and closes the connections of both runs, whose clients announce them to
-// the daemon the newer heavy starts; the mark it leaves makes that daemon wait for them before it starts a run.
-// The commands of the runs are children of their clients and run on.
 func TestANewerHeavyTakesOverADaemonWithARunningAndAWaitingRun(t *testing.T) {
 	current := startDaemon(t, protocol.Identity{Version: "1.0.0"})
 	_, first := runningRun(t, current.state)
@@ -74,15 +67,12 @@ func TestANewerHeavyTakesOverADaemonWithARunningAndAWaitingRun(t *testing.T) {
 	}
 	for name, connection := range map[string]net.Conn{"running": first, "waiting": second} {
 		connection.SetReadDeadline(time.Now().Add(5 * time.Second))
-		// What the daemon told the run before comes first; the copy ends without an error only at the end of the stream.
 		if _, err := io.Copy(io.Discard, connection); err != nil {
 			t.Fatalf("the connection of the %s run: %v, want it closed so its client announces the run again", name, err)
 		}
 	}
 }
 
-// A client that got its start has not told the daemon the process group of its command yet, and what it would
-// announce to a new daemon is still a waiting run: the daemon keeps serving until the command runs.
 func TestADaemonKeepsARunThatIsStartingItsCommand(t *testing.T) {
 	current := startDaemon(t, protocol.Identity{Version: "1.0.0"})
 	answer, _ := register(t, current.state)
@@ -98,8 +88,6 @@ func TestADaemonKeepsARunThatIsStartingItsCommand(t *testing.T) {
 	current.clock.advance(t, time.Second)
 }
 
-// A new daemon learns of a run only that it waits or runs. A paused run would stay paused for good, so the daemon
-// that paused it keeps serving until it runs again.
 func TestADaemonKeepsAPausedRunAndHandsOverOnceItRunsAgain(t *testing.T) {
 	current := startDaemon(t, protocol.Identity{Version: "1.0.0"})
 	id, _ := runningRun(t, current.state)

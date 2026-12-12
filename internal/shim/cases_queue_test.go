@@ -10,9 +10,6 @@ import (
 	"testing"
 )
 
-// The cases of hooks/test_heavy_shim.py whose calls wait in the queue or run inside a run.
-
-// test_heavy_shim.py:90
 func TestEntryExceptionLetsTheMarkedMakeCallPass(t *testing.T) {
 	cases := []struct {
 		name            string
@@ -44,7 +41,6 @@ func TestEntryExceptionLetsTheMarkedMakeCallPass(t *testing.T) {
 	}
 }
 
-// test_heavy_shim.py:111
 func TestHeavyCallWithoutHeavyWaitsInTheQueue(t *testing.T) {
 	f := newFixture(t)
 
@@ -58,12 +54,10 @@ func TestHeavyCallWithoutHeavyWaitsInTheQueue(t *testing.T) {
 	if len(entries) != 1 || entries[0].State != "finished" || entries[0].Command != command {
 		t.Fatalf("queue after the run = %+v, want only the finished %q", entries, command)
 	}
-	// Deviation from 0.6 (FR-11): inside its run the docker call reaches the real docker with the run carried.
 	carried := join(heavyCall[:2], []string{"-e", "HEAVY_RUN=" + entries[0].ID, "-e", "HEAVY_CPUS=" + strconv.Itoa(entries[0].Budget)}, heavyCall[2:])
 	matchOutput(t, "stdout", startedLine(command)+regexp.QuoteMeta(printed("docker", carried...)), got.stdout)
 }
 
-// test_heavy_shim.py:123
 func TestQueuedCallRecordsProgramNameAndProject(t *testing.T) {
 	f := newFixture(t)
 	hold := filepath.Join(f.scratch, "held")
@@ -89,7 +83,6 @@ func TestQueuedCallRecordsProgramNameAndProject(t *testing.T) {
 	}
 }
 
-// test_heavy_shim.py:143
 func TestCallInsideAHeavyRunPassesWithoutWaitingAgain(t *testing.T) {
 	f := newFixture(t)
 
@@ -102,8 +95,6 @@ func TestCallInsideAHeavyRunPassesWithoutWaitingAgain(t *testing.T) {
 		regexp.QuoteMeta(filepath.Join(f.shims, "make")+"\n"+printed("make", "ci")), got.stdout)
 }
 
-// test_heavy_shim.py:161: 0.6 found its run through the lock holder among the ancestors; heavy finds it through
-// HEAVY_RUN, so a call that carries the id of an active run passes from outside the run's processes too.
 func TestCallWithTheIdOfAnActiveRunPassesWithoutWaiting(t *testing.T) {
 	f := newFixture(t)
 	active, _ := f.activeRun(t, "30.601")
@@ -119,7 +110,6 @@ func TestCallWithTheIdOfAnActiveRunPassesWithoutWaiting(t *testing.T) {
 	}
 }
 
-// test_heavy_shim.py:177
 func TestListedMakeTargetReachedWithoutHeavyIsQueued(t *testing.T) {
 	f := newFixture(t)
 

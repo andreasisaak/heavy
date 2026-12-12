@@ -8,8 +8,6 @@ import (
 	"github.com/andreasisaak/heavy/internal/scheduler"
 )
 
-// answerControl pauses, resumes or stops a run for `heavy --pause|--resume|--stop <id>` (FR-19): the state changes
-// at once, then the processes of the run follow; a failure of that work is the answer.
 func (s *server) answerControl(connection net.Conn, kind, id string) {
 	current, line, result, err := s.control(kind, id)
 	if err == nil {
@@ -25,8 +23,6 @@ func (s *server) answerControl(connection net.Conn, kind, id string) {
 	send(s, connection, protocol.Message{Type: protocol.TypePrint, Print: &protocol.Print{Line: line}})
 }
 
-// control changes the state of the run and queues the work on its processes before anything it decides next, so
-// the jobs keep the order of the state changes; the result channel gives the error of that work.
 func (s *server) control(kind, id string) (*run, string, <-chan error, error) {
 	s.state.Lock()
 	defer s.state.Unlock()
@@ -72,7 +68,6 @@ func (s *server) control(kind, id string) (*run, string, <-chan error, error) {
 	}), nil
 }
 
-// tell prints a line into the output of a run.
 func (s *server) tell(current *run, line string) {
 	if err := current.link.send(protocol.Message{Type: protocol.TypePrint, Print: &protocol.Print{Line: line}}); err != nil {
 		s.logger.Warn("telling a run failed", "id", current.id, "line", line, "error", err.Error())

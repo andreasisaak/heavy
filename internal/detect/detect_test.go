@@ -18,7 +18,6 @@ var exceptions = []any{
 	map[string]any{"command": "make test-complete", "unless": []string{"TEST_WORKERS=12"}},
 }
 
-// test_heavy_detect.py:60-84
 func TestEntryExceptionFreesTheMarkedCall(t *testing.T) {
 	cases := []struct{ heavy, free string }{
 		{"tests/Complete/checkall.sh", "CHECK_WORKER=12 CHECKALL_CASES='Apple' tests/Complete/checkall.sh"},
@@ -51,7 +50,6 @@ func TestEntryExceptionFreesTheMarkedCall(t *testing.T) {
 	}
 }
 
-// test_heavy_detect.py:87-98 and :101-105
 func TestExceptionCountsFromTheEnvironmentAShimSees(t *testing.T) {
 	cases := []struct {
 		command     string
@@ -72,7 +70,6 @@ func TestExceptionCountsFromTheEnvironmentAShimSees(t *testing.T) {
 	}
 }
 
-// test_heavy_detect.py:108
 func TestCatalogueRunnerCountsInAProjectWithAList(t *testing.T) {
 	main := checkout(t, filepath.Join(t.TempDir(), "main"))
 
@@ -84,7 +81,6 @@ func TestCatalogueRunnerCountsInAProjectWithAList(t *testing.T) {
 	}
 }
 
-// test_heavy_detect.py:116
 func TestCatalogueRunnerCountsInAProjectOfThePersonalList(t *testing.T) {
 	main := checkout(t, filepath.Join(t.TempDir(), "main"), "none")
 	personal := noPersonal()
@@ -95,7 +91,6 @@ func TestCatalogueRunnerCountsInAProjectOfThePersonalList(t *testing.T) {
 	}
 }
 
-// test_heavy_detect.py:123
 func TestCatalogueRunnerPassesWhereHeavyIsOff(t *testing.T) {
 	directory := t.TempDir()
 	other := checkout(t, filepath.Join(directory, "other"), "none")
@@ -107,7 +102,6 @@ func TestCatalogueRunnerPassesWhereHeavyIsOff(t *testing.T) {
 	}
 }
 
-// test_heavy_detect.py:130
 func TestListedEntryNamesTheMatchBeforeTheCatalogue(t *testing.T) {
 	main := checkout(t, filepath.Join(t.TempDir(), "main"), "make ci", "docker compose exec api uv run pytest")
 
@@ -118,7 +112,6 @@ func TestListedEntryNamesTheMatchBeforeTheCatalogue(t *testing.T) {
 	}
 }
 
-// test_heavy_detect.py:139
 func TestGmakeMatchesAMakeEntry(t *testing.T) {
 	main := checkout(t, filepath.Join(t.TempDir(), "main"), "make ci")
 
@@ -127,7 +120,6 @@ func TestGmakeMatchesAMakeEntry(t *testing.T) {
 	}
 }
 
-// test_heavy_detect.py:145; the keywords are syntax now, so no start index is left to move.
 func TestCommandAfterAShellKeywordCounts(t *testing.T) {
 	main := checkout(t, filepath.Join(t.TempDir(), "main"))
 
@@ -139,7 +131,6 @@ func TestCommandAfterAShellKeywordCounts(t *testing.T) {
 	}
 }
 
-// test_heavy_detect.py:153
 func TestCdNamesTheProjectOfLaterCommands(t *testing.T) {
 	directory := resolved(t, t.TempDir())
 	main := checkout(t, filepath.Join(directory, "main"))
@@ -152,7 +143,6 @@ func TestCdNamesTheProjectOfLaterCommands(t *testing.T) {
 	}
 }
 
-// test_heavy_detect.py:161; the commands of the string follow it in the script and match on their own too.
 func TestListEntryInsideAShellStringCounts(t *testing.T) {
 	directory := resolved(t, t.TempDir())
 	main := checkout(t, filepath.Join(directory, "main"), "make ci")
@@ -182,7 +172,6 @@ func TestMatchOfAnObjectEntryCarriesItsPatternsAndFlags(t *testing.T) {
 	}
 }
 
-// test_heavy_detect.py:176-184
 func TestComposeOptionsNameTheProject(t *testing.T) {
 	directory := resolved(t, t.TempDir())
 	main := checkout(t, filepath.Join(directory, "main"))
@@ -198,7 +187,6 @@ func TestComposeOptionsNameTheProject(t *testing.T) {
 	}
 }
 
-// test_heavy_detect.py:187
 func TestComposeFollowOptionAfterTheSubcommandNamesNoProject(t *testing.T) {
 	directory := resolved(t, t.TempDir())
 	main := checkout(t, filepath.Join(directory, "main"))
@@ -211,7 +199,6 @@ func TestComposeFollowOptionAfterTheSubcommandNamesNoProject(t *testing.T) {
 	}
 }
 
-// test_heavy_detect.py:195
 func TestComposeEnvironmentNamesTheProject(t *testing.T) {
 	directory := resolved(t, t.TempDir())
 	main := checkout(t, filepath.Join(directory, "main"))
@@ -227,7 +214,6 @@ func TestComposeEnvironmentNamesTheProject(t *testing.T) {
 	}
 }
 
-// test_heavy_detect.py:203
 func TestDirectoryOptionsNameTheProject(t *testing.T) {
 	directory := resolved(t, t.TempDir())
 	main := checkout(t, filepath.Join(directory, "main"), "make ci")
@@ -240,7 +226,6 @@ func TestDirectoryOptionsNameTheProject(t *testing.T) {
 	}
 }
 
-// test_heavy_detect.py:213
 func TestDirectoryFromAVariableKeepsTheKnownOne(t *testing.T) {
 	main := checkout(t, filepath.Join(t.TempDir(), "main"))
 	for _, command := range []string{
@@ -257,7 +242,6 @@ func TestDirectoryFromAVariableKeepsTheKnownOne(t *testing.T) {
 	}
 }
 
-// test_heavy_detect.py:228
 func TestDockerExecContainerNamesTheProjectByItsComposeLabel(t *testing.T) {
 	directory := resolved(t, t.TempDir())
 	main := checkout(t, filepath.Join(directory, "main"))
@@ -271,7 +255,6 @@ func TestDockerExecContainerNamesTheProjectByItsComposeLabel(t *testing.T) {
 	}
 }
 
-// test_heavy_detect.py:237
 func TestDockerExecContainerOfAProjectWithHeavyOffPasses(t *testing.T) {
 	directory := resolved(t, t.TempDir())
 	other := checkout(t, filepath.Join(directory, "other"), "none")
@@ -284,7 +267,6 @@ func TestDockerExecContainerOfAProjectWithHeavyOffPasses(t *testing.T) {
 	}
 }
 
-// test_heavy_detect.py:244
 func TestLightCallsAndCallsThroughHeavyPass(t *testing.T) {
 	main := checkout(t, filepath.Join(t.TempDir(), "main"), "make ci")
 
@@ -295,7 +277,6 @@ func TestLightCallsAndCallsThroughHeavyPass(t *testing.T) {
 	}
 }
 
-// test_heavy_detect.py:291
 func TestShellThatOnlyReadsAScriptRunsNothing(t *testing.T) {
 	main := checkout(t, filepath.Join(t.TempDir(), "main"), "checkall.sh", "infra-test.sh", "make ci")
 
@@ -312,7 +293,6 @@ func TestShellThatOnlyReadsAScriptRunsNothing(t *testing.T) {
 	}
 }
 
-// test_heavy_detect.py:307
 func TestShellThatTracesAScriptRunsIt(t *testing.T) {
 	main := checkout(t, filepath.Join(t.TempDir(), "main"), "checkall.sh")
 

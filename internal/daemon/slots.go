@@ -7,7 +7,6 @@ import (
 	"github.com/andreasisaak/heavy/internal/slots"
 )
 
-// readMachine reads the machine configuration, outside the state lock; without a path there is none.
 func (s *server) readMachine() (slots.Config, bool, error) {
 	if s.machineConfig == "" {
 		return slots.Config{}, false, nil
@@ -15,9 +14,6 @@ func (s *server) readMachine() (slots.Config, bool, error) {
 	return slots.Load(s.machineConfig)
 }
 
-// limitLocked takes what readMachine read and sets the thresholds in force: under a machine configuration its
-// limit stands in for the default of the personal list, and caps a max_parallel the list names. A broken
-// configuration keeps the last good one and is logged once. The caller holds state.
 func (s *server) limitLocked(limit slots.Config, limited bool, err error) {
 	switch {
 	case err == nil:
@@ -33,13 +29,12 @@ func (s *server) limitLocked(limit slots.Config, limited bool, err error) {
 	if !s.limited {
 		return
 	}
-	if !s.load.MaxParallelSet || s.load.MaxParallel > s.limit.MaxParallel {
-		s.load.MaxParallel = s.limit.MaxParallel
+	if s.load.MaxParallel == nil || *s.load.MaxParallel > s.limit.MaxParallel {
+		machineLimit := s.limit.MaxParallel
+		s.load.MaxParallel = &machineLimit
 	}
 }
 
-// otherActive counts the runs the daemons of other users have active, by the machine slots they hold; a failure
-// is logged and counts none. The caller holds state.
 func (s *server) otherActive() int {
 	if !s.limited {
 		return 0
@@ -52,30 +47,43 @@ func (s *server) otherActive() int {
 	return count
 }
 
-// takeSlot takes a machine slot for a run about to start and reports whether the run may start. While the daemons
-// of the machine hold every slot the run keeps waiting, and its client hears so once. When the slots cannot be
-// used, such as without their folder, the run starts without one and its client hears why: a machine that starts
-// nothing helps nobody, and the load thresholds still hold. The caller holds state.
-func (s *server) takeSlot(current *run) bool {
+type slotResult int
+
+const (
+	noMachineLimit slotResult = iota
+	slotTaken
+	slotsUnusable
+	allSlotsHeld
+)
+
+func (s *server) acquireSlot(current *run) (slotResult, error) {
 	if !s.limited {
-		return true
+		return noMachineLimit, nil
 	}
 	slot, taken, err := s.slots.Acquire(s.limit)
 	switch {
 	case err != nil:
-		s.logger.Error("taking a machine slot failed, the run starts without one", "id", current.id, "error", err.Error())
-		s.tellSlot(current, err.Error())
-		return true
+		return slotsUnusable, err
 	case !taken:
-		s.tellSlot(current, fmt.Sprintf("heavy: waits for one of the %d machine slots (%s)", s.limit.MaxParallel, s.limit.Folder))
-		return false
+		return allSlotsHeld, nil
 	}
 	current.slot = slot
-	return true
+	return slotTaken, nil
 }
 
-// tellSlot tells the client of a run about its machine slot, once until the run has run.
-func (s *server) tellSlot(current *run, line string) {
+func (s *server) takeSlotToStart(current *run) slotResult {
+	result, err := s.acquireSlot(current)
+	switch result {
+	case slotsUnusable:
+		s.logger.Error("taking a machine slot failed, the run starts without one", "id", current.id, "error", err.Error())
+		s.tellSlotOnce(current, err.Error())
+	case allSlotsHeld:
+		s.tellSlotOnce(current, fmt.Sprintf("heavy: waits for one of the %d machine slots (%s)", s.limit.MaxParallel, s.limit.Folder))
+	}
+	return result
+}
+
+func (s *server) tellSlotOnce(current *run, line string) {
 	if current.slotTold {
 		return
 	}
@@ -83,40 +91,24 @@ func (s *server) tellSlot(current *run, line string) {
 	s.tell(current, line)
 }
 
-// adoptSlot takes a machine slot for a run that runs already, announced again after a daemon ended; without a free
-// one it keeps running beyond the limit, which the log says. The caller holds state.
-func (s *server) adoptSlot(current *run) {
-	if !s.limited {
-		return
+func (s *server) adoptSlotOrRunBeyondTheLimit(current *run) {
+	result, err := s.acquireSlot(current)
+	if result == slotsUnusable || result == allSlotsHeld {
+		s.logger.Warn("a run announced again runs without a machine slot", "id", current.id, "taken", false, "error", fmt.Sprint(err))
 	}
-	slot, taken, err := s.slots.Acquire(s.limit)
-	if err != nil || !taken {
-		s.logger.Warn("a run announced again runs without a machine slot", "id", current.id, "taken", taken, "error", fmt.Sprint(err))
-		return
-	}
-	current.slot = slot
 }
 
-// claimSlots takes a machine slot for each active run that has none: a run that started while the slots could
-// not be used, or before the machine had a configuration. So the daemons of other users count it from then on.
-// A failure stays silent here; the client of the run heard of it at the start. The caller holds state.
-func (s *server) claimSlots() {
-	if !s.limited {
-		return
-	}
+func (s *server) claimMissingSlotsSilently() {
 	for _, current := range s.queue.runs {
 		if current.status == scheduler.Waiting || current.slot != 0 {
 			continue
 		}
-		slot, taken, err := s.slots.Acquire(s.limit)
-		if err != nil || !taken {
+		if result, _ := s.acquireSlot(current); result != slotTaken {
 			return
 		}
-		current.slot = slot
 	}
 }
 
-// releaseSlot gives the machine slot of a run back, when its command ended. The caller holds state.
 func (s *server) releaseSlot(current *run) {
 	if current.slot != 0 {
 		s.slots.Release(current.slot)

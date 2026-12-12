@@ -23,7 +23,6 @@ const (
 	stopTask    = "bq7heavy1"
 )
 
-// stopInput is the input of a TaskStop of the task the guard queued, with a transcript that records it.
 func stopInput(t *testing.T) string {
 	t.Helper()
 	transcript := filepath.Join(t.TempDir(), "session.jsonl")
@@ -48,7 +47,6 @@ func stopHook(input string, stdout *bytes.Buffer) outcome {
 	return outcome{exitStatus: exitStatus, stdout: stdout.String(), stderr: stderr.String()}
 }
 
-// plan 4.2: without a daemon no run of the session waits or runs, so the stop passes
 func TestStopHookLetsTheStopPassWithoutADaemon(t *testing.T) {
 	testkit.StateDir(t)
 	testkit.Home(t)
@@ -60,7 +58,6 @@ func TestStopHookLetsTheStopPassWithoutADaemon(t *testing.T) {
 	}
 }
 
-// plan 4.2: the hook reads the queue of the running daemon and keeps its marker in the state directory
 func TestStopHookDeniesTheFirstStopOfARunningRunOfTheSession(t *testing.T) {
 	state := testkit.StateDir(t)
 	home := testkit.Home(t)
@@ -94,7 +91,6 @@ func TestStopHookDeniesTheFirstStopOfARunningRunOfTheSession(t *testing.T) {
 	}
 }
 
-// plan 4.2: a denial the hook cannot write blocks the stop through exit status 2 with the problem on stderr
 func TestStopHookBlocksTheStopWhenItCannotWriteTheDenial(t *testing.T) {
 	testkit.StateDir(t)
 	missing := filepath.Join(t.TempDir(), "missing.jsonl")
@@ -112,8 +108,6 @@ type failingWriter struct{}
 
 func (failingWriter) Write([]byte) (int, error) { return 0, errors.New("example write failure") }
 
-// startRunningSleep starts `heavy sleep <seconds>`, waits until the daemon reports it running, and ends the run
-// and the daemon after the test.
 func startRunningSleep(t *testing.T, state, seconds string) {
 	t.Helper()
 	command := exec.Command(testkit.BuildBinary(t), "sleep", seconds)
@@ -149,7 +143,6 @@ func startRunningSleep(t *testing.T, state, seconds string) {
 	t.Fatalf("heavy sleep %s did not run for session %s within 15 s", seconds, stopSession)
 }
 
-// endDaemon ends the daemon of the state directory with SIGTERM.
 func endDaemon(t *testing.T, state string) {
 	t.Helper()
 	content, err := os.ReadFile(filepath.Join(state, "daemon.lock"))

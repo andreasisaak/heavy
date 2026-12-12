@@ -10,11 +10,8 @@ import (
 	"golang.org/x/sys/unix"
 )
 
-// errHeld says another daemon holds the lock.
 var errHeld = errors.New("another daemon holds the lock")
 
-// acquireLock takes the lock of the one daemon and writes this daemon's pid into it. While another daemon
-// holds it, the error is errHeld and holder is that daemon's pid, 0 when it wrote none yet.
 func acquireLock(path string) (lock *os.File, holder int, err error) {
 	file, err := os.OpenFile(path, os.O_RDWR|os.O_CREATE, 0o600)
 	if err != nil {
@@ -40,7 +37,6 @@ func acquireLock(path string) (lock *os.File, holder int, err error) {
 	return file, 0, nil
 }
 
-// lockFree reports whether no daemon holds the lock at path, so a client may start one.
 func lockFree(path string) (bool, error) {
 	file, err := os.OpenFile(path, os.O_RDWR|os.O_CREATE, 0o600)
 	if err != nil {

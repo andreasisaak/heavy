@@ -10,7 +10,6 @@ import (
 	"github.com/andreasisaak/heavy/internal/lists"
 )
 
-// checkout creates a git repository at path and returns its resolved path.
 func checkout(t *testing.T, path string) string {
 	t.Helper()
 	if output, err := exec.Command("git", "init", "-q", path).CombinedOutput(); err != nil {
@@ -36,7 +35,6 @@ func noPersonal() lists.Personal {
 	return lists.Personal{Projects: map[string]lists.Switch{}, Load: lists.DefaultLoad()}
 }
 
-// test_heavy_lists.py:137
 func TestProjectListTurnsTheCatalogueOn(t *testing.T) {
 	main := checkout(t, filepath.Join(t.TempDir(), "main"))
 	writeJSON(t, main, ".heavy.json", object{"commands": []string{"make ci"}})
@@ -53,7 +51,6 @@ func TestProjectListTurnsTheCatalogueOn(t *testing.T) {
 	}
 }
 
-// test_heavy_lists.py:146
 func TestEmptyProjectListTurnsTheCatalogueOnAlone(t *testing.T) {
 	main := checkout(t, filepath.Join(t.TempDir(), "main"))
 	writeJSON(t, main, ".heavy.json", object{"commands": []string{}})
@@ -63,7 +60,6 @@ func TestEmptyProjectListTurnsTheCatalogueOnAlone(t *testing.T) {
 	}
 }
 
-// test_heavy_lists.py:153
 func TestPersonalEntryTurnsTheCatalogueOnWithoutAProjectList(t *testing.T) {
 	main := checkout(t, filepath.Join(t.TempDir(), "main"))
 	personal := noPersonal()
@@ -75,7 +71,6 @@ func TestPersonalEntryTurnsTheCatalogueOnWithoutAProjectList(t *testing.T) {
 	}
 }
 
-// test_heavy_lists.py:161
 func TestPersonalSwitchTurnsProjectListAndCatalogueOff(t *testing.T) {
 	main := checkout(t, filepath.Join(t.TempDir(), "main"))
 	writeJSON(t, main, ".heavy.json", object{"commands": []string{"make ci"}})
@@ -88,7 +83,6 @@ func TestPersonalSwitchTurnsProjectListAndCatalogueOff(t *testing.T) {
 	}
 }
 
-// test_heavy_lists.py:170
 func TestCheckoutWithoutAnyListHasHeavyOff(t *testing.T) {
 	directory := t.TempDir()
 	main := checkout(t, filepath.Join(directory, "main"))

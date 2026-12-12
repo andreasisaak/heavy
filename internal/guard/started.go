@@ -9,14 +9,11 @@ import (
 	"github.com/andreasisaak/heavy/internal/shell"
 )
 
-// startedRun is a simple command that starts heavy itself, and the command heavy runs.
 type startedRun struct {
 	index int
 	words []string
 }
 
-// heavyRuns are the simple commands of the call that start a heavy run: `heavy [--directory D] [--agent A] <cmd…>`,
-// not `heavy --status`, `heavy --help` and the like.
 func heavyRuns(script shell.Script) []startedRun {
 	var runs []startedRun
 	for index, command := range script.Commands {
@@ -53,8 +50,6 @@ func runTexts(runs []startedRun) []string {
 	return joined
 }
 
-// startedHeavy sends a call that starts heavy itself to the background with the context, so the session waits to
-// be woken instead of polling the queue; a session started with --agent gets its agent named to each heavy.
 func startedHeavy(current call, runs []startedRun, tool toolInput, input hookInput, deps Dependencies) (*answer, error) {
 	if len(runs) == 0 {
 		return nil, nil
@@ -72,9 +67,6 @@ func startedHeavy(current call, runs []startedRun, tool toolInput, input hookInp
 	return rewrite(tool, named, howDirect, targets, input.SessionID, deps)
 }
 
-// nameAgent puts `--agent <agent>` right behind each placeable heavy that names no agent yet; a heavy behind a
-// wrapper such as nice counts too. A heavy run the guard cannot place (in a subshell, a substitution, a call of
-// several lines) keeps its words, as in 0.6.
 func nameAgent(current call, runs []startedRun, agent string) string {
 	var ends []int
 	for _, run := range runs {

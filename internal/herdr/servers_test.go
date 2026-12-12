@@ -13,7 +13,6 @@ import (
 	"github.com/andreasisaak/heavy/internal/testkit"
 )
 
-// shortTemp is a temporary herdr config directory with a path short enough for the sockets inside it.
 func shortTemp(t *testing.T) string {
 	t.Helper()
 	directory, err := os.MkdirTemp("", "hh-")
@@ -24,7 +23,6 @@ func shortTemp(t *testing.T) string {
 	return directory
 }
 
-// listen starts a server on socket for the test, as a running herdr would.
 func listen(t *testing.T, socket string) {
 	t.Helper()
 	if err := os.MkdirAll(filepath.Dir(socket), 0o700); err != nil {
@@ -37,8 +35,6 @@ func listen(t *testing.T, socket string) {
 	t.Cleanup(func() { listener.Close() })
 }
 
-// heavy 1.0 on 2026-11-09: the daemon refreshed only the herdr server whose socket it inherited, so the panes of
-// the other servers (herdr --session shopapp beside the default one) showed no heavy rows
 func TestServersAreTheSocketsOfEveryRunningHerdr(t *testing.T) {
 	config := shortTemp(t)
 	main := filepath.Join(config, "herdr.sock")
@@ -86,7 +82,6 @@ func TestRedrawAllRunsTheRefreshInEveryServer(t *testing.T) {
 	}
 }
 
-// a server whose refresh fails is named, and the servers after it still get theirs
 func TestRedrawAllNamesTheServerWhoseRefreshFailed(t *testing.T) {
 	directory := t.TempDir()
 	log := filepath.Join(directory, "calls")

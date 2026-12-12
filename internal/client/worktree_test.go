@@ -6,7 +6,6 @@ import (
 	"testing"
 )
 
-// worktree adds a git worktree of repository and returns its resolved path.
 func worktree(t *testing.T, repository string) string {
 	t.Helper()
 	parent, err := filepath.EvalSymlinks(t.TempDir())
@@ -25,8 +24,6 @@ func worktree(t *testing.T, repository string) string {
 	return path
 }
 
-// requirements.md:85 and the note of 2026-11-08 under task 2.4: two worktrees of one repository share the main
-// checkout and its history, but a run in each runs at the same time
 func TestRunsInTwoWorktreesOfOneRepositoryOverlap(t *testing.T) {
 	e := setup(t)
 	main := repository(t)

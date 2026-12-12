@@ -1,6 +1,3 @@
-// Package procs knows the processes of a run (design G6): the process group of its command on the host, the VM
-// processes that carry its tag, and the containers of its worktree started after it; it pauses, resumes, ends and
-// measures them together.
 package procs
 
 import (
@@ -15,10 +12,8 @@ import (
 	"github.com/andreasisaak/heavy/internal/helper"
 )
 
-// KillAfter is how long the processes of a run get after SIGTERM before SIGKILL.
 const KillAfter = 10 * time.Second
 
-// Run is what procs needs of a run: its tag, the group of its command, its worktree and when it started.
 type Run struct {
 	ID           string
 	ProcessGroup int
@@ -26,7 +21,6 @@ type Run struct {
 	Started      time.Time
 }
 
-// Container is a container of docker with its compose working directory and start.
 type Container struct {
 	ID               string
 	Name             string
@@ -35,7 +29,6 @@ type Container struct {
 	Paused           bool
 }
 
-// Host signals process groups of the host and measures them.
 type Host interface {
 	Signal(group int, signal syscall.Signal) error
 	Alive(group int) bool
@@ -43,26 +36,22 @@ type Host interface {
 	OwnGroup() int
 }
 
-// VM is the helper in the Docker VM.
 type VM interface {
 	Find(tag string) ([]helper.Process, error)
 	Containers() ([]helper.Container, error)
 	Signal(tag, signal string, pids []int) (helper.Signaled, error)
 }
 
-// Docker lists, pauses and unpauses containers.
 type Docker interface {
 	Containers() ([]Container, error)
 	Pause(name string) error
 	Unpause(name string) error
 }
 
-// Clock gives the wait before the SIGKILL phase.
 type Clock interface {
 	After(time.Duration) <-chan time.Time
 }
 
-// Tracker acts on the processes of runs.
 type Tracker struct {
 	Host   Host
 	VM     VM
@@ -71,7 +60,6 @@ type Tracker struct {
 	Logger *slog.Logger
 }
 
-// refuse rejects a group heavy must never signal: none, init, or the daemon's own.
 func (t Tracker) refuse(group int) error {
 	if group <= 1 {
 		return fmt.Errorf("heavy: refusing to signal process group %d", group)
@@ -82,8 +70,6 @@ func (t Tracker) refuse(group int) error {
 	return nil
 }
 
-// CoStarted lists the containers of the run's worktree started after the run; a run without an absolute worktree
-// claims none, since every container would lie below an empty one.
 func (t Tracker) CoStarted(run Run) ([]Container, error) {
 	if !filepath.IsAbs(run.Worktree) {
 		return nil, fmt.Errorf("heavy: run %s has the worktree %q, expected an absolute path, so heavy claims no container", run.ID, run.Worktree)
@@ -104,7 +90,6 @@ func (t Tracker) CoStarted(run Run) ([]Container, error) {
 	return found, nil
 }
 
-// signalVM finds the tagged VM processes and sends them the signal.
 func (t Tracker) signalVM(run Run, signal, verb string) error {
 	pids, err := t.vmPIDs(run)
 	if err != nil {
@@ -125,7 +110,6 @@ func (t Tracker) vmPIDs(run Run) ([]int, error) {
 	return pids, nil
 }
 
-// sendVM sends the signal to the VM processes; a run without VM processes sends nothing.
 func (t Tracker) sendVM(run Run, signal, verb string, pids []int) error {
 	if len(pids) == 0 {
 		return nil
@@ -138,7 +122,6 @@ func (t Tracker) sendVM(run Run, signal, verb string, pids []int) error {
 	return nil
 }
 
-// Pause stops the group, the tagged VM processes and pauses the co-started containers.
 func (t Tracker) Pause(run Run) error {
 	if err := t.refuse(run.ProcessGroup); err != nil {
 		return err
@@ -153,7 +136,6 @@ func (t Tracker) Pause(run Run) error {
 	}))
 }
 
-// Resume continues the group and the tagged VM processes and unpauses the co-started containers.
 func (t Tracker) Resume(run Run) error {
 	if err := t.refuse(run.ProcessGroup); err != nil {
 		return err
@@ -172,7 +154,6 @@ func (t Tracker) unpause(run Run) error {
 	})
 }
 
-// containers applies the action to each co-started container of the run.
 func (t Tracker) containers(run Run, action func(Container) error) error {
 	containers, err := t.CoStarted(run)
 	if err != nil {

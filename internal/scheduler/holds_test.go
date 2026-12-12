@@ -11,8 +11,6 @@ func known(run scheduler.Run, bytes int64) scheduler.Run {
 	return with(run, func(r *scheduler.Run) { r.Predicted, r.PredictedBytes = true, bytes })
 }
 
-// Holds names for every waiting run what keeps it from starting now, in the words `heavy --status` shows; a run
-// that starts with this decision has no entry.
 var holdCases = []struct {
 	name  string
 	state scheduler.State
@@ -87,8 +85,6 @@ func TestHoldsNameWhatKeepsEachWaitingRun(t *testing.T) {
 	}
 }
 
-// The reasons and the decision come from the same rules: in every case of the decision tests, a run has no hold
-// exactly when the decision starts it.
 func TestARunHasNoHoldExactlyWhenTheDecisionStartsIt(t *testing.T) {
 	type scene struct {
 		name  string

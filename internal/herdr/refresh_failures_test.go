@@ -14,7 +14,6 @@ import (
 	"github.com/andreasisaak/heavy/internal/protocol"
 )
 
-// refreshError runs a refresh that has to fail and returns its error text.
 func refreshError(t *testing.T, deps herdr.RefreshDependencies) string {
 	t.Helper()
 	var stdout bytes.Buffer
@@ -91,8 +90,6 @@ func TestRefreshFailsWithThePathWhenTheLockCannotBeOpened(t *testing.T) {
 	check(t, "herdr calls", fake.recorded(t), [][]string(nil))
 }
 
-// queue.sh ran its passes one after another under a lock, so a slow earlier pass cannot report an older state
-// after a later one
 func TestRefreshWaitsWhileAnotherHoldsTheLock(t *testing.T) {
 	main := filepath.Join(checkouts(t, "main"), "main")
 	fake := newHerdr(t, []agent{agentOf("w1:p1", main, nil)}, "")

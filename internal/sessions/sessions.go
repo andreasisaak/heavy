@@ -1,6 +1,3 @@
-// Package sessions holds the registration of each Claude Code session under the PID of its Claude Code process,
-// $STATE/sessions/<claude-pid>.json. The SessionStart hook writes it; the monitor and the daemon read it to find
-// the current session of a process, which /clear changes (design G9).
 package sessions
 
 import (
@@ -15,7 +12,6 @@ import (
 	"syscall"
 )
 
-// Registration is one session: its id, working directory, main checkout and the time of its start.
 type Registration struct {
 	SessionID string `json:"session_id"`
 	Cwd       string `json:"cwd"`
@@ -23,12 +19,10 @@ type Registration struct {
 	Time      int64  `json:"time"`
 }
 
-// Path is the registration file of a Claude Code PID.
 func Path(stateDirectory string, claudePID int) string {
 	return filepath.Join(stateDirectory, "sessions", strconv.Itoa(claudePID)+".json")
 }
 
-// Write replaces the registration in one step, so a reader never sees half of it.
 func Write(stateDirectory string, claudePID int, registration Registration) error {
 	folder := filepath.Join(stateDirectory, "sessions")
 	if err := os.MkdirAll(folder, 0o700); err != nil {
@@ -48,8 +42,6 @@ func Write(stateDirectory string, claudePID int, registration Registration) erro
 	return nil
 }
 
-// Read is the registration of a Claude Code PID. A field this heavy does not know is left out: the hook of a newer
-// heavy may have written it.
 func Read(stateDirectory string, claudePID int) (Registration, error) {
 	path := Path(stateDirectory, claudePID)
 	data, err := os.ReadFile(path)
@@ -63,8 +55,6 @@ func Read(stateDirectory string, claudePID int) (Registration, error) {
 	return registration, nil
 }
 
-// Prune removes the registrations of Claude Code processes that ended and returns their PIDs; files that are no
-// registration stay. A session start calls it, so the folder does not grow with every session.
 func Prune(stateDirectory string, alive func(pid int) bool) ([]int, error) {
 	folder := filepath.Join(stateDirectory, "sessions")
 	entries, err := os.ReadDir(folder)
@@ -88,7 +78,6 @@ func Prune(stateDirectory string, alive func(pid int) bool) ([]int, error) {
 	return removed, nil
 }
 
-// Alive reports whether the process lives; one of another user, which no signal of this user reaches, lives too.
 func Alive(pid int) bool {
 	err := syscall.Kill(pid, 0)
 	return err == nil || errors.Is(err, syscall.EPERM)

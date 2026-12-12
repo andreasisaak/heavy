@@ -9,7 +9,6 @@ import (
 	"github.com/andreasisaak/heavy/internal/testkit"
 )
 
-// test_heavy_lists.py:107
 func TestPersonalListMapsResolvedMainCheckoutsToSwitches(t *testing.T) {
 	home := testkit.Home(t)
 	resolvedHome, err := filepath.EvalSymlinks(home)
@@ -43,7 +42,6 @@ func TestPersonalListMapsResolvedMainCheckoutsToSwitches(t *testing.T) {
 	}
 }
 
-// test_heavy_lists.py:175
 func TestMissingPersonalListSwitchesNothing(t *testing.T) {
 	got := lists.LoadPersonal(filepath.Join(t.TempDir(), "config.json"))
 
@@ -55,7 +53,6 @@ func TestMissingPersonalListSwitchesNothing(t *testing.T) {
 
 func TestDefaultLoadHoldsTheThresholdsOfTheDesign(t *testing.T) {
 	want := lists.Load{
-		MaxParallel:          3,
 		ReserveBytes:         2 << 30,
 		VMPressureBytes:      3 << 29,
 		VMRecoveredBytes:     5 << 29,
@@ -64,8 +61,8 @@ func TestDefaultLoadHoldsTheThresholdsOfTheDesign(t *testing.T) {
 		LoadPerCore:          0.8,
 		SwapBytesPer2s:       4 << 20,
 	}
-	if got := lists.DefaultLoad(); got != want {
-		t.Fatalf("DefaultLoad = %#v, want %#v", got, want)
+	if got := lists.DefaultLoad(); got != want || got.ParallelLimit() != 3 {
+		t.Fatalf("DefaultLoad = %#v with %d parallel runs, want %#v with 3", got, got.ParallelLimit(), want)
 	}
 }
 
@@ -77,15 +74,14 @@ func TestPersonalLoadSectionOverridesSomeThresholds(t *testing.T) {
 	got := lists.LoadPersonal(path)
 
 	load := lists.DefaultLoad()
-	load.MaxParallel, load.ReserveBytes, load.HostPressurePercent, load.HostRecoveredPercent, load.LoadPerCore = 2, 0, 0, 0, 1000
-	load.MaxParallelSet = true
+	named := 2
+	load.MaxParallel, load.ReserveBytes, load.HostPressurePercent, load.HostRecoveredPercent, load.LoadPerCore = &named, 0, 0, 0, 1000
 	want := lists.Personal{Projects: map[string]lists.Switch{}, Load: load}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("LoadPersonal = %#v; want %#v", got, want)
 	}
 }
 
-// unpredicted_peak_bytes names the peak memory to expect of a run without history; without it there is none.
 func TestPersonalLoadSectionNamesThePeakOfARunWithoutHistory(t *testing.T) {
 	path := writeJSON(t, t.TempDir(), "config.json", object{"load": object{"unpredicted_peak_bytes": 8589934592}})
 
@@ -99,7 +95,6 @@ func TestPersonalLoadSectionNamesThePeakOfARunWithoutHistory(t *testing.T) {
 	}
 }
 
-// A list that names no max_parallel leaves the limit to the machine configuration.
 func TestPersonalLoadSectionWithoutMaxParallelSaysSo(t *testing.T) {
 	path := writeJSON(t, t.TempDir(), "config.json", object{"load": object{"reserve_bytes": 5}})
 

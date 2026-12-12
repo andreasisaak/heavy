@@ -20,8 +20,6 @@ import (
 
 var startedLine = regexp.MustCompile(`^heavy: started at \d\d:\d\d:\d\d with \d+ cores \(HEAVY_CPUS\), running: .+$`)
 
-// test_heavy_guard.py:279: the rewritten call runs through the real Go heavy and its daemon, in a state directory
-// and a home of its own, with the shims of an installed heavy off PATH.
 func TestRewrittenCommandRunsThroughTheRealHeavy(t *testing.T) {
 	binary := testkit.BuildBinary(t)
 	state := testkit.StateDir(t)
@@ -34,7 +32,7 @@ func TestRewrittenCommandRunsThroughTheRealHeavy(t *testing.T) {
 	environment := runEnvironment(binary, state, home)
 	for _, current := range []struct {
 		command string
-		lines   []string // "started" stands for heavy's start line
+		lines   []string
 		ordered bool
 	}{
 		{"make ci", []string{"started", "ci ran"}, true},
@@ -52,7 +50,6 @@ func TestRewrittenCommandRunsThroughTheRealHeavy(t *testing.T) {
 		{"echo $(make ci)", []string{"started", "ci ran"}, true},
 		{"true\nmake ci", []string{"started", "ci ran"}, true},
 		{"true # first\n(make ci) # then\ncat <<'EOF'\nlast\nEOF", []string{"started", "ci ran", "last"}, true},
-		// heavy's start line names the command of the whole call with its line break.
 		{"true\necho $(make ci)", []string{"started", "echo $(make ci)", "ci ran"}, true},
 	} {
 		for _, background := range []bool{false, true} {
@@ -81,8 +78,6 @@ func TestRewrittenCommandRunsThroughTheRealHeavy(t *testing.T) {
 	}
 }
 
-// runEnvironment is this process's environment without heavy's and herdr's variables and without the directories
-// of heavy shims on PATH, with the built heavy first on PATH and its own state directory and home.
 func runEnvironment(binary, state, home string) []string {
 	var environment []string
 	for _, entry := range os.Environ() {
@@ -121,7 +116,6 @@ func runBash(t *testing.T, command, directory string, environment []string) (str
 	return stdout.String(), stderr.String(), 0
 }
 
-// outputLines are the lines of stdout with heavy's start line as "started".
 func outputLines(stdout string) []string {
 	lines := strings.Split(strings.TrimSuffix(stdout, "\n"), "\n")
 	for index, line := range lines {
@@ -132,7 +126,6 @@ func outputLines(stdout string) []string {
 	return lines
 }
 
-// stopDaemon ends the daemon a run started in state, by the pid in its lock.
 func stopDaemon(t *testing.T, state string) {
 	t.Helper()
 	content, err := os.ReadFile(filepath.Join(state, "daemon.lock"))

@@ -8,16 +8,11 @@ import (
 	"github.com/andreasisaak/heavy/internal/shim"
 )
 
-// The cases of hooks/test_heavy_shim.py with their inputs and expectations. Where 0.6 printed the lines of its lock
-// ("waiting since", "lock acquired at … running: …"), heavy now prints the started line of its queue; a run that
-// finds the queue empty prints no waiting line.
-
 var heavyCall = []string{"compose", "exec", "-T", "web", "pnpm", "exec", "vitest", "run"}
 
 const netNote = "heavy: `vitest` is heavy and reached docker without the queue, so it waits here in the machine-wide queue. " +
 	"Start heavy calls with run_in_background, then the hook queues them up front.\n"
 
-// startedLine matches the line of a run that starts at once.
 func startedLine(command string) string {
 	return `heavy: started at \d{2}:\d{2}:\d{2} with \d+ cores \(HEAVY_CPUS\), running: ` + regexp.QuoteMeta(command) + "\n"
 }
@@ -29,7 +24,6 @@ func matchOutput(t *testing.T, what, pattern, got string) {
 	}
 }
 
-// test_heavy_shim.py:76
 func TestLightCallReachesTheRealProgramUnchanged(t *testing.T) {
 	f := newFixture(t)
 	arguments := []string{"ps", "--format", "{{.Names}}", "a b", "", "*"}
@@ -42,7 +36,6 @@ func TestLightCallReachesTheRealProgramUnchanged(t *testing.T) {
 	}
 }
 
-// test_heavy_shim.py:84
 func TestLightCallKeepsItsStandardInput(t *testing.T) {
 	f := newFixture(t)
 	arguments := []string{"compose", "exec", "-T", "web", "cat"}
@@ -55,7 +48,6 @@ func TestLightCallKeepsItsStandardInput(t *testing.T) {
 	}
 }
 
-// test_heavy_shim.py:185
 func TestHeavyCallWhereHeavyIsOffPasses(t *testing.T) {
 	f := newFixture(t)
 
@@ -67,7 +59,6 @@ func TestHeavyCallWhereHeavyIsOffPasses(t *testing.T) {
 	}
 }
 
-// test_heavy_shim.py:191
 func TestMissingRealProgramFailsWithItsName(t *testing.T) {
 	f := newFixture(t)
 	environment := []string{"PATH=" + f.shims + ":/usr/bin:/bin", "HOME=" + f.home, "HEAVY_STATE_DIRECTORY=" + f.state}
@@ -80,9 +71,7 @@ func TestMissingRealProgramFailsWithItsName(t *testing.T) {
 	}
 }
 
-// A .heavy.json the shim cannot read whole never stops the call: `make ci` here names no command heavy could use,
-// so the call is a light one and reaches make. Up to 1.2.0 the shim failed every call in such a project.
-func TestBrokenProjectListLetsTheCallThrough(t *testing.T) {
+func TestBrokenProjectListLetsTheCallThroughSilently(t *testing.T) {
 	f := newFixture(t)
 	f.writeProjectList(t, `{"commands": "make ci"}`)
 

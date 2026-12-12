@@ -13,21 +13,16 @@ import (
 	"github.com/andreasisaak/heavy/internal/protocol"
 )
 
-// maxCheckedLine bounds the part of one line the red patterns see; output beyond it still passes through.
 const maxCheckedLine = 1 << 20
 
-// copyWait bounds the wait for the output of a command that ended, should a child it left behind keep the pipe.
 const copyWait = 2 * time.Second
 
-// watched passes the output of a command through as it comes and checks each finished line against the red
-// patterns of its list entry (design G8); the first match goes to hits.
 type watched struct {
 	patterns []*regexp.Regexp
 	hits     chan string
 	copies   sync.WaitGroup
 }
 
-// pipe returns the write end the command gets and copies the read end into out.
 func (w *watched) pipe(out io.Writer) (*os.File, error) {
 	read, write, err := os.Pipe()
 	if err != nil {
@@ -89,7 +84,6 @@ func (w *watched) check(line string) {
 	}
 }
 
-// wait waits for the output of the command to pass through, at most copyWait.
 func (w *watched) wait() {
 	done := make(chan struct{})
 	go func() {
@@ -102,7 +96,6 @@ func (w *watched) wait() {
 	}
 }
 
-// flush waits for the output of an ended command and takes a red line the loop had no turn for yet.
 func (s *session) flush() {
 	if s.watch == nil {
 		return
@@ -117,7 +110,6 @@ func (s *session) flush() {
 	}
 }
 
-// redStop asks the daemon to end the run after a red line; without the daemon the client ends its group itself.
 func (s *session) redStop(line string) {
 	if s.redLine != "" || s.command == nil {
 		return
@@ -131,7 +123,6 @@ func (s *session) redStop(line string) {
 	}
 }
 
-// redEnd reports the end of a run stopped red and names the line last; heavy then exits 1.
 func (s *session) redEnd(exitStatus int) int {
 	s.report(exitStatus)
 	fmt.Fprintf(s.options.Stdout, "heavy: red at %s, stopped the run: %s\n", s.redAt.Format("15:04:05"), s.redLine)

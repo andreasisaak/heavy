@@ -7,13 +7,11 @@ import (
 	"testing"
 )
 
-// containerA and containerB are container ids in the cgroup paths of the fixtures.
 const (
 	containerA = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
 	containerB = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
 )
 
-// fixture writes a /proc tree: every key is a path below the root, every value the file's content.
 func fixture(t *testing.T, files map[string]string) string {
 	t.Helper()
 	root := t.TempDir()
@@ -29,7 +27,6 @@ func fixture(t *testing.T, files map[string]string) string {
 	return root
 }
 
-// process returns the files of one process: its environment, resident memory in kB and cgroup line.
 func process(pid string, environment []string, rssKilobytes string, cgroup string) map[string]string {
 	status := "Name:\tphp\nState:\tS (sleeping)\n"
 	if rssKilobytes != "" {
@@ -53,7 +50,6 @@ func merge(parts ...map[string]string) map[string]string {
 	return merged
 }
 
-// hostFiles are the machine-wide files of the fixture /proc.
 func hostFiles() map[string]string {
 	return map[string]string{
 		"meminfo":         "MemTotal:       25165824 kB\nMemFree:          524288 kB\nMemAvailable:    3145728 kB\nBuffers:           10240 kB\n",

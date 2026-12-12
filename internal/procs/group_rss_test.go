@@ -8,7 +8,6 @@ import (
 	"github.com/andreasisaak/heavy/internal/procs"
 )
 
-// procTree writes a /proc tree: every key is a path below the root, every value the file's content.
 func procTree(t *testing.T, files map[string]string) string {
 	t.Helper()
 	root := t.TempDir()
@@ -24,7 +23,6 @@ func procTree(t *testing.T, files map[string]string) string {
 	return root
 }
 
-// stat is /proc/<pid>/stat up to the process group: pid, name, state, parent, group.
 func stat(pid, name, group string) string {
 	return pid + " (" + name + ") S 1 " + group + " " + group + " 0 -1 4194560 100\n"
 }
@@ -74,7 +72,7 @@ func TestGroupRSSOfABrokenStatIsAnError(t *testing.T) {
 
 	_, err := procs.GroupRSS(root, 400)
 
-	want := "heavy: " + root + "/400/stat: expected <pid> (<name>) <state> <parent> <group> …, got \"400 sh S 1\\n\""
+	want := "heavy: " + root + "/400/stat: expected the process group as field 5 of proc(5), got \"400 sh S 1\\n\""
 	if err == nil || err.Error() != want {
 		t.Fatalf("GroupRSS error = %v, want %q", err, want)
 	}
@@ -91,8 +89,6 @@ func TestGroupRSSWithoutProcIsAnError(t *testing.T) {
 	}
 }
 
-// With hidepid=noaccess the files of another user's process cannot be read; such a process is in no group of
-// this user.
 func TestGroupRSSSkipsAProcessItMayNotRead(t *testing.T) {
 	if os.Geteuid() == 0 {
 		t.Skip("root reads every file")

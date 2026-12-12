@@ -7,7 +7,6 @@ import (
 	"github.com/andreasisaak/heavy/internal/history"
 )
 
-// design G13: the dashboard shows the last results, newest first, read from the newest files only
 func TestRecentGivesTheNewestRecordsFirst(t *testing.T) {
 	directory := t.TempDir()
 	for _, record := range []history.Record{

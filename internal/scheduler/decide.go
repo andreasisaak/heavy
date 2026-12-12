@@ -5,11 +5,6 @@ import (
 	"time"
 )
 
-// Decide returns what the daemon does now. Under memory pressure it escalates one step: it ends a run with
-// restart once pressure outlasts the last pause, else it pauses the youngest running run; it admits a run only when
-// none is active, since waiting frees nothing then. Without
-// pressure it resumes one run paused for memory once memory has recovered, else it starts at most one waiting run.
-// One action per call lets the next measurement show its effect first.
 func Decide(state State, m Measurements, cfg Config, now time.Time) []Action {
 	if m.Cores < 1 {
 		panic(fmt.Sprintf("scheduler: measurements with %d cores", m.Cores))
@@ -37,10 +32,6 @@ func Decide(state State, m Measurements, cfg Config, now time.Time) []Action {
 	return nil
 }
 
-// restart ends the youngest run with restart that runs or is paused for memory, and queues it as #1, ahead of the
-// first waiting run (or with its own order less one when none waits), once pressure has held without a break since
-// the last memory pause, for at least RestartAfter, and the last restart is RestartAfter ago. A run the user paused
-// stays as it is.
 func restart(state State, m Measurements, cfg Config, now time.Time) []Action {
 	lastPause, paused := lastMemoryPause(state)
 	if !paused || now.Sub(lastPause) < cfg.RestartAfter || m.PressureFor < now.Sub(lastPause) {
@@ -64,7 +55,6 @@ func restart(state State, m Measurements, cfg Config, now time.Time) []Action {
 	return []Action{{Kind: Terminate, ID: candidate.ID}, {Kind: Requeue, ID: candidate.ID, Order: order - 1}}
 }
 
-// pause stops the youngest running run while another keeps running, at least PressureHold after the last memory pause.
 func pause(state State, cfg Config, now time.Time) (Action, bool) {
 	running := 0
 	for _, run := range state.Runs {
@@ -82,8 +72,6 @@ func pause(state State, cfg Config, now time.Time) (Action, bool) {
 	return Action{Kind: Pause, ID: candidate.ID, Reason: PausedForMemory}, true
 }
 
-// resume continues the run paused last for memory, once memory has recovered for RecoveryHold and the last resume
-// is RecoveryHold ago. Runs the user paused stay paused.
 func resume(state State, m Measurements, cfg Config, now time.Time) (Action, bool) {
 	if m.RecoveredFor < cfg.RecoveryHold {
 		return Action{}, false
@@ -108,7 +96,6 @@ func pausedForMemory(run Run) bool {
 	return run.Status == Paused && run.PausedReason == PausedForMemory
 }
 
-// lastMemoryPause is the latest pause time of the runs paused for memory.
 func lastMemoryPause(state State) (time.Time, bool) {
 	var last time.Time
 	found := false
@@ -120,7 +107,6 @@ func lastMemoryPause(state State) (time.Time, bool) {
 	return last, found
 }
 
-// youngest is the run with the latest start among those that match.
 func youngest(state State, matches func(Run) bool) (Run, bool) {
 	var candidate Run
 	found := false
@@ -132,7 +118,6 @@ func youngest(state State, matches func(Run) bool) (Run, bool) {
 	return candidate, found
 }
 
-// idle reports that no run is active.
 func idle(state State) bool {
 	for _, run := range state.Runs {
 		if run.Status != Waiting {

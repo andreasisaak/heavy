@@ -17,8 +17,6 @@ import (
 	"github.com/andreasisaak/heavy/internal/testkit"
 )
 
-// fakeDashboardDaemon listens on the socket of the state directory like a daemon: it greets each connection with
-// hello, hands the one message it reads to the channel and answers it with reply.
 func fakeDashboardDaemon(t *testing.T, state string, hello protocol.Hello, reply protocol.Message) <-chan protocol.Message {
 	t.Helper()
 	listener, err := net.Listen("unix", filepath.Join(state, "daemon.sock"))
@@ -46,7 +44,6 @@ func fakeDashboardDaemon(t *testing.T, state string, hello protocol.Hello, reply
 	return received
 }
 
-// silentDashboardDaemon greets each connection, reads its message and then answers nothing until the test ends.
 func silentDashboardDaemon(t *testing.T, state string) {
 	t.Helper()
 	listener, err := net.Listen("unix", filepath.Join(state, "daemon.sock"))
@@ -76,8 +73,6 @@ func silentDashboardDaemon(t *testing.T, state string) {
 	}()
 }
 
-// withinTenSeconds runs the call and fails the test when it has not returned after 10 s; it returns how long the
-// call took and its error.
 func withinTenSeconds(t *testing.T, call func() error) (time.Duration, error) {
 	t.Helper()
 	began := time.Now()
@@ -92,7 +87,6 @@ func withinTenSeconds(t *testing.T, call func() error) (time.Duration, error) {
 	}
 }
 
-// oneReceived is the message the fake daemon got, or a failure after 5 s.
 func oneReceived(t *testing.T, received <-chan protocol.Message) protocol.Message {
 	t.Helper()
 	select {
@@ -124,7 +118,6 @@ func TestDashboardWithAnArgumentIsAUsageError(t *testing.T) {
 	}
 }
 
-// plan 6.3: the dashboard only watches: without a daemon it says so and starts none
 func TestDashboardFetchWithoutADaemonStartsNone(t *testing.T) {
 	state := testkit.StateDir(t)
 
@@ -137,7 +130,6 @@ func TestDashboardFetchWithoutADaemonStartsNone(t *testing.T) {
 	}
 }
 
-// plan 6.3: the dashboard asks for the queue with Detail and gets the machine back
 func TestDashboardFetchAsksTheDaemonForTheDetail(t *testing.T) {
 	state := testkit.StateDir(t)
 	answer := protocol.Status{
@@ -166,7 +158,6 @@ func TestDashboardFetchReturnsTheRefusalOfTheDaemon(t *testing.T) {
 	}
 }
 
-// a daemon that greets and then hangs must not freeze the dashboard: the fetch ends after 5 s
 func TestDashboardFetchGivesUpOnASilentDaemonAfterFiveSeconds(t *testing.T) {
 	state := testkit.StateDir(t)
 	silentDashboardDaemon(t, state)
@@ -197,7 +188,6 @@ func TestDashboardSendGivesUpOnASilentDaemonAfterFiveSeconds(t *testing.T) {
 	}
 }
 
-// plan 6.3: the keys reach the daemon the way --forward, --pause, --resume and --stop do
 func TestDashboardSendPassesEachActionToTheDaemon(t *testing.T) {
 	for _, message := range []protocol.Message{
 		{Type: protocol.TypeForward, Forward: &protocol.Forward{Position: 2}},

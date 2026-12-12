@@ -16,7 +16,6 @@ import (
 	"github.com/andreasisaak/heavy/internal/testkit"
 )
 
-// The fixtures of hooks/test_heavy_guard.py.
 const (
 	fakeHeavy   = "/opt/heavy/bin/heavy"
 	session     = "5968af83-example"
@@ -37,7 +36,6 @@ const (
 
 var now = time.Unix(1_800_000_000, 0)
 
-// toolInput is the Bash tool input of the cases; DisableSandbox stands for a field the guard does not know.
 type toolInput struct {
 	Command         string `json:"command"`
 	Description     string `json:"description,omitempty"`
@@ -67,23 +65,18 @@ type output struct {
 	AdditionalContext        string     `json:"additionalContext,omitempty"`
 }
 
-// world is what the guard sees besides the hook input: the personal list, the queue, the containers and the log.
 type world struct {
 	personal   string
 	queue      []protocol.RunStatus
 	queueError error
 	containers map[string]string
 	queueCalls *int
-	// monitors are the sessions with a connected monitor; newWorld connects one for the session of bash.
-	monitors []string
-	log      *bytes.Buffer
-	// heavy is the heavy the rewrites name, fakeHeavy when empty.
-	heavy string
-	// herdr is the herdr plugin of the guard, none when its Data is empty.
-	herdr herdr.Plugin
+	monitors   []string
+	log        *bytes.Buffer
+	heavy      string
+	herdr      herdr.Plugin
 }
 
-// newWorld has no personal list, a free queue and no container; HOME is a temporary directory.
 func newWorld(t *testing.T) world {
 	t.Helper()
 	testkit.Home(t)
@@ -95,7 +88,6 @@ func (w world) withQueue(runs ...protocol.RunStatus) world {
 	return w
 }
 
-// withPersonal writes the personal list ~/.config/heavy/config.json of the world.
 func (w world) withPersonal(t *testing.T, content string) world {
 	t.Helper()
 	if err := os.WriteFile(w.personal, []byte(content), 0o644); err != nil {
@@ -136,7 +128,6 @@ func withoutTime(groups []string, attribute slog.Attr) slog.Attr {
 	return attribute
 }
 
-// raw runs the guard on stdin and returns what it wrote.
 func (w world) raw(t *testing.T, stdin string) string {
 	t.Helper()
 	var stdout bytes.Buffer
@@ -146,7 +137,6 @@ func (w world) raw(t *testing.T, stdin string) string {
 	return stdout.String()
 }
 
-// run runs the guard on the hook input and returns its answer, nil for no output.
 func (w world) run(t *testing.T, input hookInput) *answer {
 	t.Helper()
 	data, err := json.Marshal(input)
@@ -186,14 +176,12 @@ func subagent(command, cwd string, background bool) hookInput {
 	return input
 }
 
-// agentSession is a session started with `--agent test-author`: agent_type without agent_id.
 func agentSession(command, cwd string, background bool) hookInput {
 	input := bash(command, cwd, background)
 	input.AgentType = "test-author"
 	return input
 }
 
-// guardOf runs the guard on a Bash call in a world without personal list and with a free queue.
 func guardOf(t *testing.T, command, cwd string, background bool) *answer {
 	t.Helper()
 	return newWorld(t).run(t, bash(command, cwd, background))

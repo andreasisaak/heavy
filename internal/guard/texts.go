@@ -1,7 +1,5 @@
 package guard
 
-// The texts of the guard of 0.6 (hooks/heavy_guard.py:81-126), with the queue of design G4 instead of its one lock
-// (V19).
 const (
 	contextText = "Queued behind heavy: %s. " +
 		"%s, so it starts as soon as this machine has room for it. " +
@@ -31,13 +29,14 @@ const (
 	mixedReason = "This call puts other work (%s) before %s, and the hook cannot run it apart from them, " +
 		"so it would wait in the queue as well. " +
 		"Run the other work in a Bash call of its own first, then %s in a separate call."
-	freeText = "No other heavy run is active, your run starts right away."
-	// noMonitorNote ends a rewrite context while no monitor of the session is connected (FR-29); no full stop, so
-	// the command can be copied as it stands.
-	noMonitorNote = " No heavy monitor is connected for this session; start Monitor with: heavy --monitor --session %s"
+	freeText      = "No other heavy run is active, your run starts right away."
+	noMonitorNote = " No heavy monitor is connected for this session; start Monitor with: "
 )
 
-// How the hook queued a call, and what it adds when it also sent the call to the background.
+func monitorCommand(session string) string {
+	return "heavy --monitor --session " + session
+}
+
 const (
 	howInFront = "The hook put `heavy` in front of each heavy command"
 	howWhole   = "The hook runs the whole command through `heavy`"
@@ -50,20 +49,8 @@ var sentToBackground = map[string]string{
 	howDirect:  " and the hook sent it to the background",
 }
 
-// wholeShell runs a whole call in a shell of the user's kind.
 const wholeShell = `"${SHELL:-/bin/bash}" -c`
 
-// glue are commands that only glue a call together; next to them, several heavy commands run in one hold of the
-// lock, and before a heavy command they are no work of their own.
-var glue = map[string]bool{
-	"cd": true, "set": true, "export": true, "echo": true, "printf": true, "true": true, "false": true, "exit": true,
-	"test": true, "[": true, "[[": true, ":": true, "break": true, "continue": true, "wait": true, "tee": true,
-	"tail": true, "head": true, "grep": true, "wc": true, "cat": true, "sleep": true, "date": true, "pwd": true,
-}
-
-// After the options in front of a run, which take a value, any other option of heavy is an action of its CLI
-// (--status, --forward, --stop, --hook …, design G14) and starts no run, nor do status and help, the actions meant
-// without dashes, which heavy refuses at once and names the right form.
 var (
 	noRunWords   = map[string]bool{"status": true, "help": true}
 	valueOptions = map[string]bool{"--directory": true, "--agent": true}

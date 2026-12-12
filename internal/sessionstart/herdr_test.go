@@ -13,8 +13,6 @@ import (
 	"github.com/andreasisaak/heavy/internal/testkit"
 )
 
-// pluginOf is the herdr plugin of a heavy of version in a plugin cache inside data, generated into data. Its
-// binary exists, since a manifest whose heavy is gone is rewritten whatever its version.
 func pluginOf(t *testing.T, data, version string) herdr.Plugin {
 	t.Helper()
 	heavy := filepath.Join(data, "cache", "heavy", version, "bin", "heavy")
@@ -27,7 +25,6 @@ func pluginOf(t *testing.T, data, version string) herdr.Plugin {
 	return herdr.Plugin{Data: data, Version: version, Heavy: heavy}
 }
 
-// startWith runs the session start with the herdr plugin and returns its exit status, stdout and stderr.
 func startWith(t *testing.T, plugin herdr.Plugin) (int, string, string) {
 	t.Helper()
 	deps := sessionstart.Dependencies{
@@ -55,7 +52,6 @@ func manifestIn(t *testing.T, plugin herdr.Plugin) string {
 	return string(data)
 }
 
-// G12: a session of an older heavy leaves the manifest of a newer one
 func TestSessionStartOfAnOlderVersionLeavesTheHerdrPluginOfANewerOne(t *testing.T) {
 	data := t.TempDir()
 	newer := pluginOf(t, data, "1.0.1")
@@ -69,7 +65,6 @@ func TestSessionStartOfAnOlderVersionLeavesTheHerdrPluginOfANewerOne(t *testing.
 	}
 }
 
-// G12, FR-35: a session of a newer heavy writes the manifest again with the absolute path of its own bin/heavy
 func TestSessionStartOfANewerVersionRewritesTheHerdrPlugin(t *testing.T) {
 	data := t.TempDir()
 	generated(t, pluginOf(t, data, "1.0.0"))

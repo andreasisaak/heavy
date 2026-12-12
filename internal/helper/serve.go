@@ -10,20 +10,15 @@ import (
 	"syscall"
 )
 
-// maxRequest is the longest request line, the same bound as the protocol between client and daemon.
 const maxRequest = 4 << 20
 
-// Options are the /proc root the helper reads, the page size of the kernel and how it sends a signal.
 type Options struct {
 	Root     string
 	PageSize int64
 	Kill     func(pid int, signal syscall.Signal) error
-	// Unprivileged is the helper inside the daemon of a Linux user, without a container: it reads and signals
-	// only what that user may, while the helper in the Docker VM runs as root.
-	Unprivileged bool
+	Mode     Mode
 }
 
-// Serve answers each request line from in with one line on out until in ends.
 func Serve(options Options, in io.Reader, out io.Writer) error {
 	scanner := bufio.NewScanner(in)
 	scanner.Buffer(make([]byte, 64<<10), maxRequest)

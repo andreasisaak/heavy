@@ -13,9 +13,6 @@ import (
 	"time"
 )
 
-// Servers are the sockets of the herdr servers that run, in the herdr config directory: the default server's
-// herdr.sock and one sessions/<name>/herdr.sock per named session (`herdr --session <name>`). A socket whose
-// server ended takes no connection and is left out.
 func Servers(configDirectory string) ([]string, error) {
 	candidates := []string{filepath.Join(configDirectory, "herdr.sock")}
 	sessions := filepath.Join(configDirectory, "sessions")
@@ -40,8 +37,6 @@ func Servers(configDirectory string) ([]string, error) {
 	return running, nil
 }
 
-// RedrawAll runs the plugin action refresh in each of the servers, so the panes of every herdr show the queue; a
-// server whose refresh fails does not keep the others from theirs.
 func RedrawAll(herdr string, servers []string, timeout time.Duration) error {
 	var failures []error
 	for _, socket := range servers {

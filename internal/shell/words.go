@@ -6,9 +6,6 @@ import (
 	"mvdan.cc/sh/v3/syntax"
 )
 
-// word renders a word as shlex did in 0.6: quotes and escapes removed, and every expansion
-// ($VAR, ${…}, $( ), backticks, $(( )), <( )) kept as its source text, so a path that the
-// shell still has to expand stays recognisable by its `$` or backtick.
 func (w *walker) word(word *syntax.Word) string {
 	var text strings.Builder
 	for _, part := range word.Parts {
@@ -36,7 +33,6 @@ func (w *walker) part(text *strings.Builder, part syntax.WordPart, doubleQuoted 
 	}
 }
 
-// assignment renders NAME=value; an array or indexed assignment keeps its source text.
 func (w *walker) assignment(assign *syntax.Assign) string {
 	if assign.Array != nil || assign.Index != nil {
 		return w.source[assign.Pos().Offset():assign.End().Offset()]
@@ -58,7 +54,6 @@ func (w *walker) assignment(assign *syntax.Assign) string {
 	return assign.Name.Value + operator + value
 }
 
-// unescape drops the backslash of every escaped character outside quotes.
 func unescape(literal string) string {
 	if !strings.Contains(literal, `\`) {
 		return literal
@@ -73,8 +68,6 @@ func unescape(literal string) string {
 	return text.String()
 }
 
-// unescapeDoubleQuoted drops the backslash in front of the characters it escapes inside
-// double quotes: $, `, ", \ and a line break; any other backslash stays.
 func unescapeDoubleQuoted(literal string) string {
 	if !strings.Contains(literal, `\`) {
 		return literal

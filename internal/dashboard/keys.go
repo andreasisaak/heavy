@@ -8,11 +8,8 @@ import (
 	"github.com/andreasisaak/heavy/internal/protocol"
 )
 
-// keyRow names the keys under the dashboard.
 const keyRow = "↑/↓ select · f forward · p pause/resume · s stop · q quit"
 
-// pressed handles a key: ↑/↓ select, f forward, p pause or resume, s stop after y, q and ctrl+c quit (design G13).
-// While the stop question is open, y ends the run and any other key but ctrl+c drops the question.
 func (m Model) pressed(key tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	pressed := key.String()
 	if pressed == "ctrl+c" {
@@ -39,7 +36,6 @@ func (m Model) pressed(key tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
-// act runs the action of f, p or s on the selected run, or says why the key does nothing.
 func (m Model) act(pressed string) (tea.Model, tea.Cmd) {
 	selected := m.selectedRun()
 	if selected == nil {
@@ -64,8 +60,6 @@ func (m Model) act(pressed string) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
-// send clears the line under the keys and sends the message without blocking the view; the answer comes back as
-// an answerMsg.
 func (m Model) send(message protocol.Message) (tea.Model, tea.Cmd) {
 	m.note = note{}
 	send := m.options.Send
@@ -75,7 +69,6 @@ func (m Model) send(message protocol.Message) (tea.Model, tea.Cmd) {
 	}
 }
 
-// statusLine is the stop question or the note, "" without either.
 func (m Model) statusLine() string {
 	switch {
 	case m.asking != nil:

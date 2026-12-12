@@ -12,9 +12,6 @@ import (
 	"github.com/andreasisaak/heavy/internal/testkit"
 )
 
-// release puts a release of built binaries behind the fake curl of the plugin root: curl -o <file> <url> copies
-// the file named like the end of the url, logs the url, and fails like GitHub's 404 for a name the release lacks.
-// The checksums are those of the files unless a test changes them afterwards.
 func (p *pluginRoot) release(t *testing.T, names ...string) string {
 	t.Helper()
 	folder := t.TempDir()
@@ -55,7 +52,6 @@ func urls(t *testing.T, release string) []string {
 	return strings.Split(strings.TrimSpace(string(content)), "\n")
 }
 
-// build.sh takes the binaries GitHub built for exactly these sources, so a machine needs no Go.
 func TestBuildScriptDownloadsTheBuildOfItsSources(t *testing.T) {
 	plugin := newPluginRoot(t)
 	release := plugin.release(t, "heavy-darwin-arm64", "heavy-linux-arm64")
@@ -83,7 +79,6 @@ func TestBuildScriptDownloadsTheBuildOfItsSources(t *testing.T) {
 	}
 }
 
-// On Linux the one binary is the build for Linux, named bin/heavy; x86_64 is amd64.
 func TestBuildScriptOnLinuxDownloadsTheLinuxBuild(t *testing.T) {
 	plugin := newLinuxRoot(t)
 	release := plugin.release(t, "heavy-linux-amd64")
@@ -98,7 +93,6 @@ func TestBuildScriptOnLinuxDownloadsTheLinuxBuild(t *testing.T) {
 	}
 }
 
-// A download that does not match its checksum is thrown away, and the local Go builds.
 func TestBuildScriptRejectsADownloadThatDoesNotMatchItsChecksum(t *testing.T) {
 	plugin := newPluginRoot(t)
 	release := plugin.release(t, "heavy-darwin-arm64", "heavy-linux-arm64")
@@ -116,7 +110,6 @@ func TestBuildScriptRejectsADownloadThatDoesNotMatchItsChecksum(t *testing.T) {
 	}
 }
 
-// A release that lacks the build for this machine, or a checksum line for it, is no build to take.
 func TestBuildScriptBuildsItselfWhenTheReleaseLacksItsMachine(t *testing.T) {
 	for name, prepare := range map[string]func(t *testing.T, plugin *pluginRoot){
 		"no binary for the machine": func(t *testing.T, plugin *pluginRoot) { plugin.release(t, "heavy-linux-arm64") },
@@ -138,7 +131,6 @@ func TestBuildScriptBuildsItselfWhenTheReleaseLacksItsMachine(t *testing.T) {
 	}
 }
 
-// Without a release for the sources and without Go, build.sh names both ways out.
 func TestBuildScriptWithoutAReleaseAndWithoutGoNamesBothWays(t *testing.T) {
 	plugin := newPluginRoot(t)
 
@@ -154,7 +146,6 @@ func TestBuildScriptWithoutAReleaseAndWithoutGoNamesBothWays(t *testing.T) {
 	}
 }
 
-// HEAVY_RELEASES names the releases of a fork.
 func TestBuildScriptTakesTheReleasesOfAForkFromTheEnvironment(t *testing.T) {
 	plugin := newPluginRoot(t)
 	release := plugin.release(t, "heavy-darwin-arm64", "heavy-linux-arm64")

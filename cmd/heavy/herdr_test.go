@@ -15,8 +15,6 @@ import (
 	"github.com/andreasisaak/heavy/internal/testkit"
 )
 
-// herdrWorld is a fake herdr that answers `agent list` with listing and records its calls, a temporary home and
-// state directory, and the environment of a herdr plugin command without the variables of the real herdr.
 type herdrWorld struct {
 	calls string
 	state string
@@ -83,7 +81,6 @@ func checkHerdr(t *testing.T, what string, got, want any) {
 	}
 }
 
-// without a daemon no run shows, and the refresh starts none: the row an agent still shows goes
 func TestHerdrRefreshWithoutADaemonClearsTheRowOfAnAgent(t *testing.T) {
 	world := newHerdrWorld(t, `{"result": {"agents": [{"pane_id": "w1:p1", "cwd": "/sites/main", "tokens": {"heavy": "▶ 3m · ci"}}]}}`, "HERDR_PLUGIN_EVENT=pane.agent_detected")
 
@@ -126,8 +123,6 @@ func TestHerdrOptionsTakeNoArguments(t *testing.T) {
 	}
 }
 
-// installedHeavy is a copy of the built heavy in a plugin folder of version, as the plugin cache holds it; the
-// herdr plugin in data holds the manifest of present.
 func installedHeavy(t *testing.T, version, data, present string) (binary string) {
 	t.Helper()
 	root := resolvedTemp(t)
@@ -159,7 +154,6 @@ func manifestOf(t *testing.T, data string) string {
 	return string(content)
 }
 
-// FR-35, G12: the session start of a newer heavy writes the manifest with the absolute path of its bin/heavy
 func TestSessionStartHookGeneratesTheHerdrPluginOfThisHeavy(t *testing.T) {
 	data := t.TempDir()
 	binary := installedHeavy(t, "1.0.1", data, "1.0.0")
@@ -171,7 +165,6 @@ func TestSessionStartHookGeneratesTheHerdrPluginOfThisHeavy(t *testing.T) {
 	checkHerdr(t, "manifest", manifestOf(t, data), herdr.Plugin{Data: data, Version: "1.0.1", Heavy: binary}.Manifest())
 }
 
-// G12: after /reload-plugins the guard of the newer heavy writes the manifest again
 func TestGuardHookAfterAReloadRewritesTheHerdrPlugin(t *testing.T) {
 	data := t.TempDir()
 	binary := installedHeavy(t, "1.0.1", data, "1.0.0")

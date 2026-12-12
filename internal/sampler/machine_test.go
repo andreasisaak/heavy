@@ -15,7 +15,6 @@ import (
 
 var machineStart = time.Date(2026, 11, 8, 12, 0, 0, 0, time.Local)
 
-// hostSample is a host with 40 % free memory, load 3 on 18 cores and the given swap-out counter.
 func hostSample(at time.Duration, swapouts uint64) sampler.HostSample {
 	return sampler.HostSample{Time: machineStart.Add(at), FreePercent: 40, MemoryBytes: 48 << 30, Cores: 18, Load1: 3, SwapOutPages: swapouts, PageSize: 16384}
 }
@@ -24,8 +23,6 @@ func vmSample(free int64, swapped int64) helper.Sample {
 	return helper.Sample{MemAvailableBytes: free, SwapOutBytes: swapped, Load1: 2.5, Cores: 8}
 }
 
-// plan 3.3 and G5: the VM gives cores, load and memory; pressure holds while the VM or the host is under its
-// threshold, recovery while both are above theirs; swap is the larger of the two
 func TestMachineCombinesTheVMAndTheHost(t *testing.T) {
 	machine := sampler.NewMachine()
 	for step := time.Duration(0); step <= 12*time.Second; step += 2 * time.Second {
@@ -39,8 +36,9 @@ func TestMachineCombinesTheVMAndTheHost(t *testing.T) {
 		Cores: 8, Load1: 2.5, VMMeasured: true, VMAvailableBytes: 1 << 30, HostFreePercent: 40, HostMemoryBytes: 48 << 30,
 		SwapOutBytesPer2s: 2 * mebibyte, PressureFor: 12 * time.Second, RecoveredFor: 0,
 	}
-	if !reflect.DeepEqual(got, want) || machine.VMStatus() != "" {
-		t.Fatalf("Measurements = %+v, status %q; want %+v and no status", got, machine.VMStatus(), want)
+	line, measured := machine.VMStatus()
+	if !reflect.DeepEqual(got, want) || line != "" || !measured {
+		t.Fatalf("Measurements = %+v, status %q, measured %v; want %+v, no status and measured", got, line, measured, want)
 	}
 }
 
@@ -64,7 +62,6 @@ func TestMachineRecoversOnlyWhenTheVMAndTheHostDo(t *testing.T) {
 	}
 }
 
-// EC-2: without the VM the host stands alone, and the status says why
 func TestMachineWithoutTheVMMeasuresTheHost(t *testing.T) {
 	machine := sampler.NewMachine()
 	machine.AddHost(hostSample(0, 100))
@@ -75,8 +72,9 @@ func TestMachineWithoutTheVMMeasuresTheHost(t *testing.T) {
 	got := machine.Measurements(lists.DefaultLoad())
 
 	want := scheduler.Measurements{Cores: 18, Load1: 3, HostFreePercent: 40, HostMemoryBytes: 48 << 30, RecoveredFor: 2 * time.Second}
-	if !reflect.DeepEqual(got, want) || machine.VMStatus() != platform.Docker+": not measured (docker not reachable)" {
-		t.Fatalf("Measurements = %+v, status %q; want %+v", got, machine.VMStatus(), want)
+	line, measured := machine.VMStatus()
+	if !reflect.DeepEqual(got, want) || line != platform.Docker+": not measured (docker not reachable)" || measured {
+		t.Fatalf("Measurements = %+v, status %q, measured %v; want %+v and not measured", got, line, measured, want)
 	}
 }
 
@@ -84,12 +82,11 @@ func TestMachineBeforeItsFirstVMSampleSaysSo(t *testing.T) {
 	machine := sampler.NewMachine()
 	machine.AddHost(hostSample(0, 100))
 
-	if got := machine.VMStatus(); got != platform.Docker+": not measured yet" || machine.Measurements(lists.DefaultLoad()).VMMeasured {
-		t.Fatalf("VMStatus = %q", got)
+	if got, measured := machine.VMStatus(); got != platform.Docker+": not measured yet" || measured || machine.Measurements(lists.DefaultLoad()).VMMeasured {
+		t.Fatalf("VMStatus = %q, %v", got, measured)
 	}
 }
 
-// a VM that restarted counts its swap-outs from 0 again; the fall is a new start, not a swap-out
 func TestMachineTakesAFallingVMSwapCounterAsANewStart(t *testing.T) {
 	machine := sampler.NewMachine()
 	machine.AddHost(hostSample(0, 100))
@@ -106,7 +103,7 @@ func TestMachineVMFailureOtherThanDockerNamesTheError(t *testing.T) {
 	machine := sampler.NewMachine()
 	machine.VMFailed(errors.New("heavy: the helper in the VM ended"))
 
-	if got := machine.VMStatus(); got != platform.Docker+": not measured (heavy: the helper in the VM ended)" {
-		t.Fatalf("VMStatus = %q", got)
+	if got, measured := machine.VMStatus(); got != platform.Docker+": not measured (heavy: the helper in the VM ended)" || measured {
+		t.Fatalf("VMStatus = %q, %v", got, measured)
 	}
 }

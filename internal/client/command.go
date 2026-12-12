@@ -13,8 +13,6 @@ import (
 	"github.com/andreasisaak/heavy/internal/protocol"
 )
 
-// start runs the command in a process group of its own with HEAVY_RUN and HEAVY_CPUS, its output straight into
-// heavy's own, and tells the daemon the group.
 func (s *session) start(start protocol.Start) error {
 	command := exec.Command(s.options.Argv[0], s.options.Argv[1:]...)
 	command.Env = append(environmentWithout(os.Environ(), "HEAVY_RUN", "HEAVY_CPUS"),
@@ -61,8 +59,6 @@ func (s *session) order() float64 {
 	return s.adoption.Order
 }
 
-// exitStatus is the status the shell would show: the exit code, or 128 plus the signal that ended the command;
-// 1 when waiting for the command failed.
 func exitStatus(err error) int {
 	if err == nil {
 		return 0
@@ -77,9 +73,6 @@ func exitStatus(err error) int {
 	return exitError.ExitCode()
 }
 
-// report tells the daemon how the command ended, through a new daemon if the old one is gone, and prints the lines
-// the daemon sent before it closes the connection, such as the line of a stop. It reports true when the daemon had
-// ended the command for a restart, which the client may see only after the end: the run then waits again.
 func (s *session) report(exitStatus int) bool {
 	ended := protocol.Message{Type: protocol.TypeEnded, Ended: &protocol.Ended{ExitStatus: exitStatus, Red: s.redLine}}
 	if s.link.Send(ended) == nil {
@@ -100,8 +93,6 @@ func (s *session) report(exitStatus int) bool {
 	return false
 }
 
-// interrupted passes SIGTERM or SIGINT on to the command's group, waits for the command, and ends with 128 plus
-// the signal; a run that still waits just leaves the queue.
 func (s *session) interrupted(caught syscall.Signal) int {
 	if s.command == nil {
 		s.link.Close()
@@ -123,16 +114,13 @@ func (s *session) interrupted(caught syscall.Signal) int {
 	return 128 + int(caught)
 }
 
-// startAfterLoss is how long a run that lost its daemon leaves the start of a new one to others: a newer heavy
-// that took the daemon over starts its own within some ten milliseconds.
-const startAfterLoss = time.Second
+const newerHeavyStartsItsDaemonWithin = time.Second
 
-// reconnect announces the run to a new daemon after the old one went away, while the command keeps running.
 func (s *session) reconnect() (int, bool) {
 	s.link.Close()
 	fmt.Fprintf(s.options.Stderr, "heavy: lost the daemon at %s, announcing the run to a new one\n", time.Now().Format("15:04:05"))
 	for {
-		err := s.connect(startAfterLoss)
+		err := s.connect(newerHeavyStartsItsDaemonWithin)
 		if err == nil {
 			return 0, false
 		}
@@ -163,8 +151,6 @@ func environmentWithout(environment []string, names ...string) []string {
 	return kept
 }
 
-// drain prints the lines that reached the client before the daemon closed the connection after the end. A place in
-// the queue instead means the daemon restarted the run: drain then reports true and the run waits again.
 func (s *session) drain() bool {
 	deadline := time.After(drainFor)
 	for {
@@ -187,5 +173,4 @@ func (s *session) drain() bool {
 	}
 }
 
-// drainFor bounds the wait for the daemon to close the connection after the end of a run.
 const drainFor = 2 * time.Second

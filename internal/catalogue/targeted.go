@@ -5,10 +5,8 @@ import (
 	"strings"
 )
 
-// maxTargetedFiles is the most source files a run may name and stay light.
 const maxTargetedFiles = 3
 
-// linters check what they are given: files of any number stay light; a directory, a glob or no target is a tree.
 var linters = set("eslint", "stylelint")
 
 var linterValueOptions = set(
@@ -18,9 +16,6 @@ var linterValueOptions = set(
 	"--config-basedir",
 )
 
-// valueOptions are the options that take a value, for runners whose flags (`phpstan --no-progress`) often stand
-// right before a file. A runner listed here has only these; any other long option is a flag. Taken from
-// `phpstan analyse --help` 2.3.
 var valueOptions = map[string]map[string]bool{
 	"phpstan": set(
 		"-c", "--configuration", "-l", "--level", "-a", "--autoload-file", "--error-format", "-b",
@@ -34,15 +29,35 @@ var (
 	configFile = regexp.MustCompile(`(^|/)([^/]*\.config\.[^/]+|tsconfig[^/]*|vitest\.workspace\.[^/]+)$`)
 )
 
-// LintsFilesOnly reports a linter call that names source files and nothing to search: no directory, no glob, not
-// no target at all.
-func LintsFilesOnly(arguments []string) bool {
-	values := map[int]bool{}
+type valueRule func(option string) bool
+
+func onlyListedOptionsTakeAValue(options map[string]bool) valueRule {
+	return func(option string) bool { return options[option] }
+}
+
+func assumeEveryLongOptionTakesAValue(option string) bool {
+	return strings.HasPrefix(option, "--") && len(option) > 2 && !strings.Contains(option, "=")
+}
+
+func valueRuleOf(program string) valueRule {
+	if options, listed := valueOptions[program]; listed {
+		return onlyListedOptionsTakeAValue(options)
+	}
+	return assumeEveryLongOptionTakesAValue
+}
+
+func valuePositions(arguments []string, takesAValue valueRule) map[int]bool {
+	positions := map[int]bool{}
 	for index, word := range arguments {
-		if linterValueOptions[word] {
-			values[index+1] = true
+		if takesAValue(word) {
+			positions[index+1] = true
 		}
 	}
+	return positions
+}
+
+func LintsFilesOnly(arguments []string) bool {
+	values := valuePositions(arguments, onlyListedOptionsTakeAValue(linterValueOptions))
 	targets := 0
 	for index, word := range arguments {
 		if values[index] || strings.HasPrefix(word, "-") {
@@ -56,23 +71,8 @@ func LintsFilesOnly(arguments []string) bool {
 	return targets > 0
 }
 
-// Targeted reports a call that names one to three source files and no directory, so it checks only those files.
-//
-// A word right after an option of valueOptions is that option's value (`phpstan -a tools/autoload.php`), not a
-// target. Without such a list (nil), a word right after any long option without `=` counts as its value
-// (`--setupFiles tests/setup.ts`): a flag such as `--coverage` in front of a file then makes the run count as
-// heavy, which errs towards the queue.
-func Targeted(arguments []string, valueOptions map[string]bool) bool {
-	values := map[int]bool{}
-	for index, word := range arguments {
-		if valueOptions == nil {
-			if strings.HasPrefix(word, "--") && len(word) > 2 && !strings.Contains(word, "=") {
-				values[index+1] = true
-			}
-		} else if valueOptions[word] {
-			values[index+1] = true
-		}
-	}
+func targeted(arguments []string, takesAValue valueRule) bool {
+	values := valuePositions(arguments, takesAValue)
 	files, paths := 0, 0
 	for index, word := range arguments {
 		if values[index] || strings.HasPrefix(word, "-") || configFile.MatchString(word) {

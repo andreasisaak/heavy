@@ -15,53 +15,39 @@ import (
 )
 
 const (
-	// connectTimeout is how long Connect waits for a daemon to answer (FR-12).
 	connectTimeout = 2 * time.Second
-	// restartPause keeps Connect from starting daemons faster than one can take the lock.
-	restartPause = 200 * time.Millisecond
+	restartPause   = 200 * time.Millisecond
 )
 
-// ConnectOptions name the state directory, the heavy binary that starts a daemon, and this heavy's identity.
 type ConnectOptions struct {
 	StateDirectory string
 	Binary         string
 	Identity       protocol.Identity
-	// StartAfter is how long Connect only looks for a daemon before it starts one itself. A run that lost its daemon
-	// waits so: when a newer heavy took the daemon over, the daemon of that heavy comes first, and the run does not
-	// bring back the daemon of its own, older version.
-	StartAfter time.Duration
+	StartAfter     time.Duration
 }
 
-// Connection is an open connection to the daemon, after both hellos.
 type Connection struct {
 	Daemon     protocol.Hello
 	connection net.Conn
 	reader     *bufio.Reader
 }
 
-// SetDeadline ends a Send or Receive that is not done by the deadline with an error wrapping os.ErrDeadlineExceeded;
-// the zero time clears it.
 func (c *Connection) SetDeadline(deadline time.Time) error {
 	return c.connection.SetDeadline(deadline)
 }
 
-// Close ends the connection.
 func (c *Connection) Close() error {
 	return c.connection.Close()
 }
 
-// Send writes a message to the daemon.
 func (c *Connection) Send(message protocol.Message) error {
 	return protocol.Write(c.connection, message)
 }
 
-// Receive reads the next message of the daemon; io.EOF when the daemon closed the connection.
 func (c *Connection) Receive() (protocol.Message, error) {
 	return protocol.ReadMessage(c.reader)
 }
 
-// Connect reaches the daemon, starting `<binary> --daemon` detached when none answers, and waits up to 2 s. A
-// daemon that hands over to this newer heavy ends, and Connect starts this heavy's daemon in its place.
 func Connect(options ConnectOptions) (*Connection, error) {
 	socket, err := socketPath(options.StateDirectory)
 	if err != nil {
@@ -103,8 +89,6 @@ func Connect(options ConnectOptions) (*Connection, error) {
 	}
 }
 
-// Reach dials a running daemon once and never starts one, for hooks, shims, the herdr refresh and the dashboard,
-// which only ask; found is false when none answers. It greets as a reader, so it never replaces an older daemon.
 func Reach(options ConnectOptions) (connection *Connection, found bool, err error) {
 	socket, err := socketPath(options.StateDirectory)
 	if err != nil {
@@ -147,20 +131,16 @@ func greetDaemon(raw net.Conn, identity protocol.Identity, onlyReads bool) (*Con
 	return &Connection{Daemon: answer, connection: raw, reader: reader}, nil
 }
 
-// greetTimeout bounds the hellos, so a daemon that accepts and says nothing fails the call instead of freezing it.
 const greetTimeout = 5 * time.Second
 
-// RefusedError is a daemon that refused this heavy in its hello, such as one of another protocol; asking again gets
-// the same answer, so a monitor ends instead of retrying.
 type RefusedError struct {
 	Text string
 }
 
 func (e *RefusedError) Error() string { return e.Text }
 
-// startDaemon starts the daemon through `heavy --daemon --detach`, which starts it in a session of its own and ends at
-// once: the daemon then hangs on launchd and outlives the heavy that started it. Claude Code ends a stopped task, a
-// monitor or a session together with every process below it by parent pid (heavy-37, 2026-11-08).
+// Claude Code ends a stopped task, a monitor or a session together with every process below it by parent pid, so the
+// daemon must not be a child of the heavy that starts it.
 func startDaemon(options ConnectOptions) error {
 	command := exec.Command(options.Binary, "--daemon", "--detach")
 	command.Env = append(os.Environ(), "HEAVY_STATE_DIRECTORY="+options.StateDirectory)
@@ -174,8 +154,6 @@ func startDaemon(options ConnectOptions) error {
 	return fmt.Errorf("heavy: starting the daemon through %s --daemon --detach failed: %w", options.Binary, err)
 }
 
-// Detach starts `binary --daemon` in a session of its own and returns without waiting for it, so the daemon is no
-// child of the heavy that called startDaemon.
 func Detach(binary string) error {
 	command := exec.Command(binary, "--daemon")
 	command.SysProcAttr = &syscall.SysProcAttr{Setsid: true}

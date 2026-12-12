@@ -10,28 +10,17 @@ import (
 	"mvdan.cc/sh/v3/syntax"
 )
 
-// Filters hide the live output of a heavy run when they end its pipeline: tail holds it back until the run ends,
-// grep shows only part of it, head ends the run early once it has its lines. Port of hooks/output_filters.py, on
-// the syntax tree instead of a scan of the text.
 var (
-	filters = map[string]bool{"tail": true, "head": true, "grep": true, "egrep": true, "fgrep": true}
-	greps   = map[string]bool{"grep": true, "egrep": true, "fgrep": true}
-	// grepDeciding are grep options whose result decides or counts instead of showing lines: -q, -c, -l, -L, alone
-	// or in a cluster.
+	filters       = map[string]bool{"tail": true, "head": true, "grep": true, "egrep": true, "fgrep": true}
+	greps         = map[string]bool{"grep": true, "egrep": true, "fgrep": true}
 	grepDeciding  = regexp.MustCompile(`^(-[A-Za-z]*[qclL][A-Za-z0-9]*|--(quiet|silent|count|files-with-matches|files-without-match))$`)
 	tailFollowing = regexp.MustCompile(`^(-[A-Za-z0-9]*[fF][A-Za-z0-9]*|--follow.*)$`)
 )
 
-// span is the text of one stage of a pipeline in the call.
 type span struct {
 	start, end int
 }
 
-// stripFilters removes the filters at the end of each pipeline with a stage that runs heavy, at any depth of
-// ( … ) and { … }, and returns the call without them and the removed parts in order. It keeps a filter whose
-// result the call uses: a grep -q or -c that decides, a tail -f, a filter whose output goes to a file or into a
-// further stage. Text inside quotes, substitutions and shell strings stays as it is, and so does a call with a
-// heredoc or a case, which 0.6 did not follow. runsHeavy says whether the text from start to end runs heavy.
 func stripFilters(current call, runsHeavy func(start, end int) bool) (string, []string) {
 	if unfollowed(current.file) {
 		return current.source, nil
@@ -66,7 +55,6 @@ func stripFilters(current call, runsHeavy func(start, end int) bool) (string, []
 	return stripped, removed
 }
 
-// unfollowed reports a heredoc or a case in the call, outside substitutions.
 func unfollowed(file *syntax.File) bool {
 	found := false
 	walkOutsideSubstitutions(file, func(node syntax.Node) bool {
@@ -81,8 +69,6 @@ func unfollowed(file *syntax.File) bool {
 	return found
 }
 
-// pipelines are the stages of every pipeline of two or more stages, outside substitutions; a group such as
-// `(make a && make b) 2>&1` is one stage of the pipeline around it, and its inner pipelines count on their own.
 func pipelines(file *syntax.File) [][]*syntax.Stmt {
 	var found [][]*syntax.Stmt
 	inner := map[*syntax.BinaryCmd]bool{}
@@ -100,7 +86,6 @@ func pipe(node syntax.Node) (*syntax.BinaryCmd, bool) {
 	return binary, isBinary && (binary.Op == syntax.Pipe || binary.Op == syntax.PipeAll)
 }
 
-// stagesOf flattens one side of a pipe and marks the pipes inside it as part of the same pipeline.
 func stagesOf(statement *syntax.Stmt, inner map[*syntax.BinaryCmd]bool) []*syntax.Stmt {
 	if binary, isPipe := pipe(statement.Cmd); isPipe && !statement.Negated && len(statement.Redirs) == 0 {
 		inner[binary] = true
@@ -109,7 +94,6 @@ func stagesOf(statement *syntax.Stmt, inner map[*syntax.BinaryCmd]bool) []*synta
 	return []*syntax.Stmt{statement}
 }
 
-// hidesOutput reports a tail, head or grep stage that only cuts what the user sees of the output before it.
 func hidesOutput(current call, stage *syntax.Stmt) bool {
 	expression, isCall := stage.Cmd.(*syntax.CallExpr)
 	if !isCall || stage.Negated || len(expression.Args) == 0 {

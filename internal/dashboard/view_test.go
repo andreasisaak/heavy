@@ -10,7 +10,6 @@ import (
 	"github.com/andreasisaak/heavy/internal/protocol"
 )
 
-// shown is what a view puts on the screen.
 type shown struct {
 	Content   string
 	AltScreen bool
@@ -26,8 +25,6 @@ func lines(rows ...string) string {
 	return strings.Join(rows, "\n")
 }
 
-// plan 6.3: at width 80 the view shows the header, the open runs, the series, the foreign load, the recent results
-// and the keys (design G13)
 func TestViewAtWidth80ShowsTheQueueAndTheMachine(t *testing.T) {
 	daemon := &fakeDaemon{answers: []fetchAnswer{{status: protocol.Status{Runs: exampleRuns(), Machine: exampleMachine()}}}}
 	model := started(t, daemon)
@@ -118,7 +115,6 @@ func TestViewOfAnEmptyQueueWithoutTheVMSaysSo(t *testing.T) {
 	}
 }
 
-// plan 6.3: a fetch that fails turns the header into `daemon not reachable, retrying`; the last runs stay
 func TestViewAfterAFailedFetchSaysTheDaemonIsNotReachable(t *testing.T) {
 	daemon := &fakeDaemon{answers: []fetchAnswer{
 		{status: protocol.Status{Runs: exampleRuns()[:1]}},
@@ -159,7 +155,6 @@ func TestViewBeforeAnyAnswerOfTheDaemonShowsNoRuns(t *testing.T) {
 	}
 }
 
-// A waiting run shows what keeps it where a running one shows its cores, cut to the width of the terminal.
 func TestViewNamesWhatKeepsAWaitingRun(t *testing.T) {
 	runs := exampleRuns()
 	runs[2].Waits = "same worktree as run a1"

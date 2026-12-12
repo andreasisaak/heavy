@@ -1,5 +1,3 @@
-// Package daemon is heavy's one daemon per machine: it starts on demand, holds the queue, and ends a while after
-// the last run (design G3). Clients reach it on the socket $STATE/daemon.sock; Connect starts it when none answers.
 package daemon
 
 import (
@@ -23,45 +21,28 @@ import (
 // maxSocketPath is the longest socket path macOS takes: sun_path holds 104 bytes with the closing zero.
 const maxSocketPath = 103
 
-// Options configure a daemon.
 type Options struct {
 	StateDirectory string
 	Identity       protocol.Identity
 	Clock          Clock
-	// IdleTimeout is how long the daemon stays without runs and subscribers before it ends.
-	IdleTimeout time.Duration
-	// HelloTimeout is how long a new connection may take to send its hello.
-	HelloTimeout time.Duration
-	// ReadHost measures the host, every 2 s.
-	ReadHost func() (sampler.HostSample, error)
-	// PersonalList is the path of ~/.config/heavy/config.json, read again every 2 s for the thresholds.
-	PersonalList string
-	// InstalledStamp reads the stamp of the build now on disk next to the daemon's binary, again for each newer
-	// client of the same version.
+	IdleTimeout    time.Duration
+	HelloTimeout   time.Duration
+	ReadHost       func() (sampler.HostSample, error)
+	PersonalList   string
 	InstalledStamp func() (string, error)
-	// RedrawHerdr asks the herdr plugin local.heavy-queue to redraw the sidebar; nil without herdr.
-	RedrawHerdr func() error
-	// VM reaches the helper in the Docker VM; nil when the daemon cannot measure the VM, for the reason WithoutVM.
-	VM        *sampler.VMOptions
-	WithoutVM string
-	// Local reads the machine the daemon runs on, where docker needs no VM (native Linux); it stands in for VM.
-	// Docker is then the docker program for the containers of the runs, "" without docker.
-	Local         *sampler.LocalOptions
-	Docker        string
-	DockerTimeout time.Duration
-	// MachineConfig is the path of the machine configuration, read again every 2 s: the limit of active runs over
-	// the daemons of all users and the folder of their slots. "" or a missing file leaves each user's own limit.
-	MachineConfig string
+	RedrawHerdr    func() error
+	VM             *sampler.VMOptions
+	WithoutVM      string
+	Local          *sampler.LocalOptions
+	Docker         string
+	DockerTimeout  time.Duration
+	MachineConfig  string
 }
 
-// adoptionWindow is how long a daemon that found the socket of a crashed one starts no run, so the clients of the
-// runs of that daemon can announce them again first (FR-17).
 const adoptionWindow = 5 * time.Second
 
-// containerRefresh is how long the daemon trusts what docker inspect said of a container before it inspects it again.
 const containerRefresh = 30 * time.Second
 
-// StateDirectory is $HEAVY_STATE_DIRECTORY, or ~/.cache/heavy.
 func StateDirectory() (string, error) {
 	if directory := os.Getenv("HEAVY_STATE_DIRECTORY"); directory != "" {
 		return directory, nil
@@ -73,8 +54,6 @@ func StateDirectory() (string, error) {
 	return filepath.Join(home, ".cache", "heavy"), nil
 }
 
-// socketPath is $STATE/daemon.sock, or an error when it is longer than macOS can bind; the daemon, the client and
-// the hooks check it alike, so a client names the reason instead of waiting for a daemon that cannot start.
 func socketPath(stateDirectory string) (string, error) {
 	socket := filepath.Join(stateDirectory, "daemon.sock")
 	if len(socket) > maxSocketPath {
@@ -83,8 +62,6 @@ func socketPath(stateDirectory string) (string, error) {
 	return socket, nil
 }
 
-// Run serves until ctx ends, the daemon stays idle for IdleTimeout, or a newer heavy takes over. A second daemon
-// logs the running one and returns nil at once.
 func Run(ctx context.Context, options Options) error {
 	socket, err := socketPath(options.StateDirectory)
 	if err != nil {
@@ -185,7 +162,6 @@ func Run(ctx context.Context, options Options) error {
 	return nil
 }
 
-// serve measures every 2 s and waits for the reason to end, which it returns as log attributes.
 func (s *server) serve(ctx context.Context, options Options) []any {
 	idleSince := options.Clock.Now()
 	for tick := 1; ; tick++ {
@@ -195,7 +171,7 @@ func (s *server) serve(ctx context.Context, options Options) []any {
 		case client := <-s.handover:
 			return []any{"reason", "a newer heavy takes over", "newer_version", client.Version, "newer_stamp", client.Stamp}
 		case now := <-options.Clock.Ticks():
-			if tick%2 == 0 {
+			if tick%ticksPerSample == 0 {
 				s.sample()
 			}
 			if now.YearDay() != s.cleaned.YearDay() || now.Year() != s.cleaned.Year() {
@@ -211,7 +187,6 @@ func (s *server) serve(ctx context.Context, options Options) []any {
 	}
 }
 
-// logHeld notes in the log that another daemon runs; the log stays with that daemon, which alone moves it.
 func logHeld(path string, holder int) error {
 	file, err := openAppend(path)
 	if err != nil {
@@ -222,8 +197,6 @@ func logHeld(path string, holder int) error {
 	return nil
 }
 
-// removeStaleSocket deletes the socket a crashed daemon left, and reports whether there was one; only the holder of
-// the lock gets here, and a daemon that ends cleanly removes its socket.
 func removeStaleSocket(socket string, logger *slog.Logger) (bool, error) {
 	err := os.Remove(socket)
 	if errors.Is(err, os.ErrNotExist) {

@@ -8,7 +8,6 @@ import (
 	"github.com/andreasisaak/heavy/internal/helper"
 )
 
-// plan 3.1: a sample from the fixture /proc gives the exact values
 func TestSampleReadsTheMachineWideFiles(t *testing.T) {
 	root := fixture(t, hostFiles())
 
@@ -25,7 +24,6 @@ func TestSampleReadsTheMachineWideFiles(t *testing.T) {
 	}
 }
 
-// plan 3.1: without /proc/pressure the pressure stays empty and the sample is no error
 func TestSampleWithoutPressureLeavesItOut(t *testing.T) {
 	files := hostFiles()
 	for _, name := range []string{"pressure/memory", "pressure/cpu", "pressure/io"} {

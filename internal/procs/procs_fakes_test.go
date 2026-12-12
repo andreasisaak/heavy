@@ -30,7 +30,6 @@ var (
 	siblingContainer = procs.Container{ID: "c-sibling", Name: "app-two-1", WorkingDirectory: "/work/app-two", Started: runStart.Add(time.Minute)}
 )
 
-// recorder keeps every signal, pause and unpause in call order across the host, VM and docker fakes.
 type recorder struct {
 	mutex  sync.Mutex
 	events []string
@@ -68,12 +67,10 @@ type fakeHost struct {
 	rss       int64
 	rssErr    error
 	signalErr error
-	// alive is the state of the group; a signal named in diesOn ends it.
-	mutex  sync.Mutex
-	alive  bool
-	diesOn syscall.Signal
-	// zombies makes the ended group answer as macOS does before the parent reaps it.
-	zombies bool
+	mutex     sync.Mutex
+	alive     bool
+	diesOn    syscall.Signal
+	zombies   bool
 }
 
 func (host *fakeHost) Signal(group int, signal syscall.Signal) error {
@@ -83,8 +80,7 @@ func (host *fakeHost) Signal(group int, signal syscall.Signal) error {
 	}
 	host.mutex.Lock()
 	defer host.mutex.Unlock()
-	// probe 2026-11-08: kill(2) on a group whose processes all ended fails with ESRCH, as SystemHost reports it;
-	// macOS answers EPERM while they are zombies their parent has not reaped (CI run 43248801419)
+	// macOS answers EPERM, not ESRCH, while the ended processes are zombies their parent has not reaped.
 	if !host.alive {
 		ended := syscall.ESRCH
 		if host.zombies {
@@ -115,8 +111,7 @@ type fakeVM struct {
 	containers    []helper.Container
 	containersErr error
 	signalErr     error
-	// diesOnTerm lists the PIDs that end when they get TERM; every PID ends on KILL.
-	diesOnTerm []int
+	diesOnTerm    []int
 }
 
 func (vm *fakeVM) Find(tag string) ([]helper.Process, error) {
@@ -188,7 +183,6 @@ func (docker *fakeDocker) Unpause(name string) error {
 	return docker.unpauseErr
 }
 
-// fakeClock hands out one channel that the test fires; calls reports each requested duration.
 type fakeClock struct {
 	calls chan time.Duration
 	fire  chan time.Time
@@ -212,7 +206,6 @@ type fixture struct {
 	tracker  procs.Tracker
 }
 
-// newFixture builds a tracker over fakes: host group 4242 alive, VM PIDs 10 and 11 tagged, no containers.
 func newFixture() *fixture {
 	recorder := &recorder{}
 	host := &fakeHost{recorder: recorder, own: 777, alive: true}

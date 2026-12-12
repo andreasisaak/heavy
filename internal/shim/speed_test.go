@@ -9,13 +9,6 @@ import (
 	"github.com/andreasisaak/heavy/internal/testkit"
 )
 
-// NFR-1: a light call adds less than two starts of heavy to the real program. The medians of 50 runs each:
-// `make --version` through the shim in a checkout where heavy is on, the fake make started directly, and
-// `heavy --help`, which only prints. The limit counts in starts of heavy because a fixed time fails on a slow CI
-// runner (20.7 ms on macOS, run 43074748417) and a start of sh says nothing about a start of a Go binary (0.7 ms
-// against 2.8 ms on Linux, run 43248801419). The shim itself costs about one start. A list read with its git call
-// costs 3.5 starts and more on a Mac; on Linux it costs about 1.7 and may pass here, and
-// TestVersionOrHelpCallPassesWithoutTheLists catches it without a clock.
 func TestLightMakeCallAddsLessThanTwoStartsOfHeavy(t *testing.T) {
 	f := newFixture(t)
 	real := testkit.FakeProgram(t, f.fakes, "make", "exit 0")

@@ -10,8 +10,7 @@ import (
 	"github.com/andreasisaak/heavy/internal/platform"
 )
 
-// The styles of the dashboard. lipgloss v2 always writes their escape sequences; bubbletea downsamples them to the
-// colour profile of the terminal and strips them where it has none.
+// lipgloss v2 always writes escape sequences; bubbletea strips them for terminals without colours.
 var (
 	titleStyle    = lipgloss.NewStyle().Bold(true)
 	selectedStyle = lipgloss.NewStyle().Bold(true)
@@ -26,8 +25,6 @@ var (
 	}
 )
 
-// View draws the dashboard in the alternate screen: the header, the runs, the machine and the keys, as blocks one
-// empty line apart, every line cut to the width of the terminal (design G13).
 func (m Model) View() tea.View {
 	var blocks []string
 	for _, block := range [][]string{m.header(), m.runRows(), m.machineRows(), m.footer()} {
@@ -40,7 +37,6 @@ func (m Model) View() tea.View {
 	return view
 }
 
-// header is the machine and the clock, or why the dashboard shows no numbers.
 func (m Model) header() []string {
 	clock := m.now.Format("15:04")
 	title := titleStyle.Render("heavy") + " · " + m.options.Host + " · "
@@ -64,8 +60,6 @@ func (m Model) header() []string {
 	}
 }
 
-// machineRows are the free memory of the last 30 minutes, the biggest containers outside the runs and the last
-// results; a row without values is left out.
 func (m Model) machineRows() []string {
 	machine := m.status.Machine
 	if machine == nil {
@@ -101,7 +95,6 @@ func (m Model) machineRows() []string {
 	return rows
 }
 
-// footer is the key row and, under it, the stop question or the answer to the last action.
 func (m Model) footer() []string {
 	rows := []string{keyStyle.Render(keyRow)}
 	if line := m.statusLine(); line != "" {

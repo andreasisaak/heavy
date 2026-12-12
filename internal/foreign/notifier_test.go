@@ -18,16 +18,13 @@ import (
 const gibibyte = int64(1) << 30
 
 var (
-	start = time.Date(2026, 11, 8, 14, 0, 0, 0, time.UTC)
-	// vmFree is 1.4 GiB, printed with one decimal.
-	vmFree = gibibyte * 14 / 10
-	spa    = foreign.Container{ID: identifier('a'), Name: "shopfront-spa-watch-1", Service: "spa-watch", WorkingDirectory: "/sites/shopfront-csv-export"}
-	// spaLine is the notice about spa using 1.5 GiB while 1.4 GiB of the VM are free.
+	start    = time.Date(2026, 11, 8, 14, 0, 0, 0, time.UTC)
+	vmFree   = gibibyte * 14 / 10
+	spa      = foreign.Container{ID: identifier('a'), Name: "shopfront-spa-watch-1", Service: "spa-watch", WorkingDirectory: "/sites/shopfront-csv-export"}
 	spaLine  = "heavy: memory is low (" + platform.Docker + " 1.4 GiB free); shopfront-spa-watch-1 of this repository uses 1.5 GiB. If you do not need it now: docker compose --project-directory /sites/shopfront-csv-export stop spa-watch"
 	spaEvent = protocol.Event{Checkout: "/sites/shopfront", Line: spaLine}
 )
 
-// identifier is a full container id of 64 hex digits made of one digit.
 func identifier(digit byte) string {
 	return strings.Repeat(string(digit), 64)
 }
@@ -36,7 +33,6 @@ func resident(id string, rssBytes int64) []helper.Container {
 	return []helper.Container{{ID: id, RSSBytes: rssBytes}}
 }
 
-// logger writes JSON records without their time into a buffer.
 func logger() (*slog.Logger, *bytes.Buffer) {
 	var buffer bytes.Buffer
 	handler := slog.NewJSONHandler(&buffer, &slog.HandlerOptions{Level: slog.LevelDebug, ReplaceAttr: func(groups []string, attribute slog.Attr) slog.Attr {
@@ -48,8 +44,6 @@ func logger() (*slog.Logger, *bytes.Buffer) {
 	return slog.New(handler), &buffer
 }
 
-// fakeCheckouts answers the main checkout of a directory from a table, "" for a directory in no checkout, and
-// records which directories it was asked for.
 type fakeCheckouts struct {
 	main     map[string]string
 	failures map[string]error

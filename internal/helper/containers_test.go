@@ -8,8 +8,6 @@ import (
 	"github.com/andreasisaak/heavy/internal/helper"
 )
 
-// plan 3.1: containers sums the resident memory of the processes per container id; processes outside containers
-// count for none
 func TestContainersSumsTheMemoryOfTheirProcesses(t *testing.T) {
 	root := fixture(t, merge(hostFiles(),
 		process("101", []string{"HEAVY_RUN=r1"}, "2048", "0::/docker/"+containerA+"\n"),
@@ -30,7 +28,6 @@ func TestContainersSumsTheMemoryOfTheirProcesses(t *testing.T) {
 	}
 }
 
-// cgroup v1 lists one line per hierarchy; the id comes from any of them
 func TestContainersReadsCgroupVersionOneLines(t *testing.T) {
 	cgroup := "12:memory:/docker/" + containerB + "\n11:cpu,cpuacct:/docker/" + containerB + "\n1:name=systemd:/docker/" + containerB + "\n"
 	root := fixture(t, merge(hostFiles(), process("300", nil, "100", cgroup)))
@@ -53,8 +50,7 @@ func TestContainersWithoutAnyGivesAnEmptyList(t *testing.T) {
 	}
 }
 
-// plan 3.1, probe 2026-11-08: in OrbStack (cgroup v2, cgroupfs) a container of the helper with --pid=host and its
-// own cgroup namespace sees another container's process at 0::/../<id>
+// OrbStack (cgroup v2) shows the process of another container at 0::/../<id> to a container with --pid=host.
 func TestContainersReadsTheCgroupPathOrbStackShows(t *testing.T) {
 	recorded, err := os.ReadFile("testdata/orbstack-cgroup.txt")
 	if err != nil {

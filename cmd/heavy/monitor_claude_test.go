@@ -16,14 +16,10 @@ import (
 )
 
 const (
-	// fakeClaudeChild names the file the fake Claude Code process writes the PID of its monitor to.
 	fakeClaudeChild = "HEAVY_FAKE_CLAUDE_CHILD"
-	// fakeClaudeHeavy names the heavy binary the fake Claude Code process starts as its monitor.
 	fakeClaudeHeavy = "HEAVY_FAKE_CLAUDE_HEAVY"
 )
 
-// TestFakeClaudeCodeProcess checks nothing itself: started by startUnderClaude as a copy of this test binary named
-// claude, it runs heavy --monitor as its child, writes the child's PID and ends with the child's exit status.
 func TestFakeClaudeCodeProcess(t *testing.T) {
 	pidFile := os.Getenv(fakeClaudeChild)
 	if pidFile == "" {
@@ -55,7 +51,6 @@ func TestFakeClaudeCodeProcess(t *testing.T) {
 	os.Exit(0)
 }
 
-// fakeClaude is a process named claude, as the kernel names it, with heavy --monitor as its child.
 type fakeClaude struct {
 	process *exec.Cmd
 	pidFile string
@@ -89,7 +84,6 @@ func startUnderClaude(t *testing.T) *fakeClaude {
 	return claude
 }
 
-// monitorPID waits for the fake Claude Code to name the PID of its monitor.
 func (c *fakeClaude) monitorPID(t *testing.T) int {
 	t.Helper()
 	deadline := time.Now().Add(5 * time.Second)

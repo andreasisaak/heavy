@@ -16,12 +16,9 @@ import (
 // ticksPerSecond is USER_HZ, the unit of the times in /proc/<pid>/stat: 100 on every Linux architecture.
 const ticksPerSecond = 100
 
-// ReadProcProcess reads a process below a Linux /proc root: the parent and the start from its stat (fields 4 and
-// 22 of proc(5), the start in ticks since the boot time of /proc/stat), and as its program argv[0], the program it
-// was started as. The kernel's name does not tell Claude Code: the native Claude Code runs as ~/.local/bin/claude, a
-// link to a file named after its version, so the kernel names both it and the child it restarts as in code mode
-// 2.1.333, while argv[0] is claude and ~/.local/share/claude/versions/2.1.333. A process without arguments, a
-// kernel thread, keeps the kernel's name.
+// Fields 4 and 22 of proc(5) are the parent and the start in ticks since boot. The kernel names the native Claude
+// Code after its version file, so only argv[0] tells it; a kernel thread has no arguments and keeps the kernel's
+// name.
 func ReadProcProcess(root string, pid int) (Process, error) {
 	stat, err := procfs.ReadStat(root, pid)
 	if errors.Is(err, fs.ErrNotExist) {
@@ -30,17 +27,13 @@ func ReadProcProcess(root string, pid int) (Process, error) {
 	if err != nil {
 		return Process{}, fmt.Errorf("heavy: reading process %d: %w", pid, err)
 	}
-	form := fmt.Errorf("heavy: %s: expected <pid> (<name>) and 20 fields with the parent and the start, got %q", stat.Path, stat.Raw)
-	if len(stat.Fields) < 20 {
-		return Process{}, form
-	}
-	parent, err := strconv.Atoi(stat.Fields[1])
+	parent, err := stat.Parent()
 	if err != nil {
-		return Process{}, form
+		return Process{}, err
 	}
-	ticks, err := strconv.ParseInt(stat.Fields[19], 10, 64)
+	ticks, err := stat.StartTicksSinceBoot()
 	if err != nil {
-		return Process{}, form
+		return Process{}, err
 	}
 	boot, err := bootTime(filepath.Join(root, "stat"))
 	if err != nil {
@@ -56,7 +49,6 @@ func ReadProcProcess(root string, pid int) (Process, error) {
 	return Process{Parent: parent, Program: program, Started: started}, nil
 }
 
-// bootTime is the btime line of /proc/stat: the boot of the machine in seconds since the epoch.
 func bootTime(path string) (int64, error) {
 	content, err := os.ReadFile(path)
 	if err != nil {

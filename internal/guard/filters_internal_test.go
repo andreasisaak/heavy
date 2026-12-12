@@ -6,8 +6,6 @@ import (
 	"testing"
 )
 
-// strip runs stripFilters on a call with the fake of hooks/test_output_filters.py: a stage runs heavy when its
-// text holds make ci, make test or `heavy `.
 func strip(t *testing.T, command string) (string, []string) {
 	t.Helper()
 	current, err := parseCall(command)
@@ -20,7 +18,6 @@ func strip(t *testing.T, command string) (string, []string) {
 	})
 }
 
-// test_output_filters.py:13
 func TestFilterBehindAHeavyRunGoes(t *testing.T) {
 	for _, current := range []struct {
 		command, expected string
@@ -57,25 +54,19 @@ func TestFilterBehindAHeavyRunGoes(t *testing.T) {
 	}
 }
 
-// test_output_filters.py:46
 func TestFilterTheCallNeedsStays(t *testing.T) {
 	for _, command := range []string{
-		// No heavy run in front of the filter
 		"git log --oneline | head -5; heavy make ci",
 		"cat /tmp/ci.log | tail -20",
-		// The call uses the filter's result
 		"make ci 2>&1 | grep -q FAIL && echo red",
 		"make ci 2>&1 | grep -c FAIL",
 		"make ci 2>&1 | grep -Ec 'FAIL|ERROR'",
 		"make ci 2>&1 | grep --quiet FAIL",
 		"make ci 2>&1 | tail -1 > /tmp/last.txt",
 		"make ci 2>&1 | tail -f",
-		// A stage after the filter reads it
 		"make ci 2>&1 | tail -5 | xargs echo",
-		// Inside a substitution or a quoted shell string the filter is text of a word
 		`echo "$(make ci | tail -1)"`,
 		"heavy bash -c 'make ci | tail -5'",
-		// Forms the walk cannot follow
 		"make ci | tail -5 <<EOF\nx\nEOF",
 		`case "$x" in a) make ci | tail -5;; esac`,
 		"make ci | tail -5)",

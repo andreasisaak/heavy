@@ -9,7 +9,6 @@ import (
 	"github.com/andreasisaak/heavy/internal/protocol"
 )
 
-// plan 5.1: after a daemon restart the monitor subscribes again at the new daemon and prints its next event
 func TestMonitorSubscribesAgainAfterADaemonRestart(t *testing.T) {
 	fixture := newFixture(t)
 	fixture.register(t, claudePID, "s-1", "/w/app")
@@ -29,7 +28,6 @@ func TestMonitorSubscribesAgainAfterADaemonRestart(t *testing.T) {
 	}
 }
 
-// plan 5.1: an error message of the daemon is a line on stderr, and the monitor subscribes again
 func TestMonitorRefusedByTheDaemonSubscribesAgain(t *testing.T) {
 	fixture := newFixture(t)
 	fixture.register(t, claudePID, "s-1", "/w/app")
@@ -49,7 +47,6 @@ func TestMonitorRefusedByTheDaemonSubscribesAgain(t *testing.T) {
 	}
 }
 
-// an error message after the subscription held is reported the same way
 func TestMonitorGivenAnErrorAfterTheSubscriptionSubscribesAgain(t *testing.T) {
 	fixture := newFixture(t)
 	fixture.register(t, claudePID, "s-1", "/w/app")
@@ -69,8 +66,6 @@ func TestMonitorGivenAnErrorAfterTheSubscriptionSubscribesAgain(t *testing.T) {
 	}
 }
 
-// a message of another type in place of the answer or an event is a line on stderr, and the monitor subscribes
-// again
 func TestMonitorGivenAnotherMessageSubscribesAgain(t *testing.T) {
 	for name, wrong := range map[string]struct {
 		subscribed bool
@@ -102,7 +97,6 @@ func TestMonitorGivenAnotherMessageSubscribesAgain(t *testing.T) {
 	}
 }
 
-// a failed connect is a line on stderr, and the monitor tries again after its pause
 func TestMonitorWhoseConnectFailsTriesAgain(t *testing.T) {
 	fixture := newFixture(t)
 	fixture.register(t, claudePID, "s-1", "/w/app")
@@ -137,8 +131,6 @@ func TestMonitorWhoseConnectFailsTriesAgain(t *testing.T) {
 	}
 }
 
-// a daemon that refuses this heavy in its hello gives the same answer to every try: Run ends with the refusal
-// instead of asking every second for the whole session
 func TestMonitorRefusedInTheHelloEndsWithTheRefusal(t *testing.T) {
 	for name, refusal := range map[string]struct {
 		hello protocol.Hello

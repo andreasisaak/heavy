@@ -83,7 +83,6 @@ func TestBrokenHistoryLineIsAnErrorWithFileAndLine(t *testing.T) {
 	}
 }
 
-// The daemon of a newer heavy may write fields into the history an older one does not know; it reads the rest.
 func TestRecordWithAFieldOfANewerHeavyStillCounts(t *testing.T) {
 	directory := t.TempDir()
 	path := filepath.Join(directory, "2026-11-07.jsonl")
@@ -149,8 +148,6 @@ func TestRecordOfALongCommandReadsBack(t *testing.T) {
 	}
 }
 
-// 2026-11-09: a measurement of seven test servers and `make test-complete TEST_WORKERS=1` share the label
-// test-complete; the 10.7 GiB peak of the one kept the light one from ever starting beside another run
 func TestPredictPrefersTheRunsOfTheSameCommand(t *testing.T) {
 	directory := t.TempDir()
 	start := time.Date(2026, 11, 9, 0, 0, 0, 0, time.Local)

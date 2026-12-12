@@ -8,8 +8,6 @@ import (
 	"github.com/andreasisaak/heavy/internal/protocol"
 )
 
-// forwarding is the forward action in pane against a queue of two waiting runs, ci of pane w1:p1 at #1 and test
-// of pane w1:p2 at #2; forwarded collects the positions it moved ahead.
 type forwarding struct {
 	fake      fakeHerdr
 	deps      herdr.ForwardDependencies
@@ -36,7 +34,6 @@ func notification(body string) []string {
 	return []string{"notification", "show", "heavy", "--body", body}
 }
 
-// herdr/test_heavy_forward.py: test_moves_the_run_of_the_focused_pane_ahead_and_shows_the_new_position
 func TestForwardMovesTheRunOfTheFocusedPaneAheadAndShowsItsNewPosition(t *testing.T) {
 	current := newForwarding(t, "w1:p2", "")
 
@@ -47,7 +44,6 @@ func TestForwardMovesTheRunOfTheFocusedPaneAheadAndShowsItsNewPosition(t *testin
 	check(t, "forwarded positions", *current.forwarded, []int{2})
 }
 
-// herdr/test_heavy_forward.py: test_says_so_when_the_run_of_the_focused_pane_is_next_already
 func TestForwardSaysSoWhenTheRunOfTheFocusedPaneIsNextAlready(t *testing.T) {
 	current := newForwarding(t, "w1:p1", "")
 
@@ -58,8 +54,6 @@ func TestForwardSaysSoWhenTheRunOfTheFocusedPaneIsNextAlready(t *testing.T) {
 	check(t, "forwarded positions", *current.forwarded, []int{})
 }
 
-// herdr/test_heavy_forward.py: test_says_so_when_the_focused_pane_has_no_waiting_run; a running run of the pane
-// is no queued run either
 func TestForwardSaysSoWhenTheFocusedPaneHasNoWaitingRun(t *testing.T) {
 	for _, pane := range []string{"w9:p9", "w1:p3"} {
 		t.Run(pane, func(t *testing.T) {
@@ -113,7 +107,6 @@ func TestForwardFailsWithHerdrsAnswerWhenTheNotificationFails(t *testing.T) {
 	check(t, "error", errorText(err), want)
 }
 
-// herdr sets HERDR_PANE_ID for a plugin action; without it the action cannot know the focused pane
 func TestForwardWithoutAPaneFailsBeforeReadingTheQueue(t *testing.T) {
 	current := newForwarding(t, "", "")
 	current.deps.Runs = func() ([]protocol.RunStatus, error) {

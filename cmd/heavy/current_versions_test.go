@@ -11,8 +11,6 @@ import (
 	"github.com/andreasisaak/heavy/internal/testkit"
 )
 
-// installed makes the plugin folder of a heavy of the given version, as Claude Code keeps one per version: the
-// built binary under bin/, its stamp, the manifest and a shim.
 func installed(t *testing.T, version, stamp string) string {
 	t.Helper()
 	root, err := filepath.EvalSymlinks(t.TempDir())
@@ -37,7 +35,6 @@ func installed(t *testing.T, version, stamp string) string {
 	return root
 }
 
-// shimOfTheSession is the program a shell with the environment of the session finds for make, with links resolved.
 func shimOfTheSession(t *testing.T, envFile string) string {
 	t.Helper()
 	command := exec.Command("/bin/sh", "-c", `. "$1"; command -v make`, "sh", envFile)
@@ -53,10 +50,6 @@ func shimOfTheSession(t *testing.T, envFile string) string {
 	return resolved
 }
 
-// A session started with an older heavy keeps its PATH for its whole life. An update installs a newer heavy in a
-// folder of its own, and the first hook of the newer one, in whatever session, turns the link behind that PATH:
-// the old session then runs the shims of the newer heavy without a restart. The hooks of the older heavy, which
-// the old session may still run, do not turn the link back.
 func TestASessionOfAnOlderHeavyRunsTheShimsOfANewerOneAfterItsFirstHook(t *testing.T) {
 	older, newer := installed(t, "1.3.0", "aaa"), installed(t, "1.4.0", "bbb")
 	envFile := filepath.Join(t.TempDir(), "env.sh")
@@ -81,9 +74,6 @@ func TestASessionOfAnOlderHeavyRunsTheShimsOfANewerOneAfterItsFirstHook(t *testi
 	}
 }
 
-// The personal list is one file for every heavy of the machine. A newer heavy brings a key, the user sets it, and
-// the sessions that still run the older heavy read the same file with every Bash call and every make or docker
-// call: their hook passes the call and their shim runs the program, and both go on with what they know.
 func TestTheHookAndTheShimOfAnOlderHeavyPassCallsWithAListOfANewerOne(t *testing.T) {
 	older := installed(t, "1.3.0", "aaa")
 	world := newHerdrWorld(t, "{}")

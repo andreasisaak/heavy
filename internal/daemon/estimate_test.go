@@ -7,15 +7,12 @@ import (
 	"testing"
 )
 
-// estimated adds unpredicted_peak_bytes to the thresholds of the scene.
 func (s *loadScene) estimated(t *testing.T, bytes string) {
 	t.Helper()
 	write(t, s.configuration, `{`+strings.Replace(neutralLoad, `"load": {`, `"load": {"unpredicted_peak_bytes": `+bytes+`, `, 1)+`}`)
 	s.pass(t, 1)
 }
 
-// With unpredicted_peak_bytes runs without history start beside each other while the machine has room for the
-// estimate of each: of 8 GiB two runs of 3 GiB take 6, and the third waits. heavy --status names the estimate.
 func TestRunsWithoutHistoryStartBesideEachOtherOnTheEstimate(t *testing.T) {
 	scene := startLoadDaemon(t, plenty)
 	scene.estimated(t, "3221225472")
@@ -43,13 +40,13 @@ func TestRunsWithoutHistoryStartBesideEachOtherOnTheEstimate(t *testing.T) {
 	scene.step(t, 4, "start of the third run after the first ended", func() bool { return third.has(startedLine + `sleep 300.13\n`) })
 }
 
-// Without the key a run without history starts only alone, as before.
 func TestWithoutTheEstimateARunWithoutHistoryWaitsForAnIdleQueue(t *testing.T) {
 	scene := startLoadDaemon(t, plenty)
 
 	first := scene.start(t, repository(t), "sleep", "300.21")
 	scene.step(t, 3, "start of the first run", func() bool { return first.has(startedLine + `sleep 300.21\n`) })
 	second := scene.start(t, repository(t), "sleep", "300.22")
+	scene.step(t, 3, "the second run in the queue", func() bool { return second.has("heavy: waiting since ") })
 	scene.pass(t, 3)
 
 	output, err := exec.Command(scene.binary, "--status").Output()

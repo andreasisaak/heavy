@@ -9,16 +9,12 @@ import (
 	"github.com/andreasisaak/heavy/internal/dockercli"
 )
 
-// psFormat prints the id and state (running, paused) of a container, tab-separated.
 const psFormat = `{{.ID}}{{"\t"}}{{.State}}`
 
-// inspectFormat prints id, name, compose working directory, start and paused state of a container, tab-separated.
 const inspectFormat = `{{.Id}}{{"\t"}}{{.Name}}{{"\t"}}{{index .Config.Labels "com.docker.compose.project.working_dir"}}{{"\t"}}{{.State.StartedAt}}{{"\t"}}{{.State.Paused}}`
 
-// SystemDocker lists, pauses and unpauses containers through the docker program, each call within the timeout. It
-// keeps what docker inspect said of each container: a listing asks docker ps for the ids and states and inspects only
-// the containers it has not inspected within refreshEvery, since inspecting every container of the machine at each
-// sample took longer than the timeout under load (2026-11-09).
+// Inspecting every container at each sample outlasts the timeout under load, so a listing inspects only the
+// containers not inspected within refreshEvery.
 type SystemDocker struct {
 	program      string
 	timeout      time.Duration
@@ -28,20 +24,15 @@ type SystemDocker struct {
 	seen         map[string]inspected
 }
 
-// inspected is a container as docker inspect showed it, and when.
 type inspected struct {
 	container Container
 	at        time.Time
 }
 
-// NewSystemDocker is a SystemDocker that inspects a container again after refreshEvery, which catches a container
-// restarted under its id.
 func NewSystemDocker(program string, timeout, refreshEvery time.Duration, now func() time.Time) *SystemDocker {
 	return &SystemDocker{program: program, timeout: timeout, refreshEvery: refreshEvery, now: now, seen: map[string]inspected{}}
 }
 
-// Containers lists the running and paused containers; a container that ends between the two docker calls fails the
-// inspect, so the list is taken once more then.
 func (d *SystemDocker) Containers() ([]Container, error) {
 	d.mutex.Lock()
 	defer d.mutex.Unlock()
@@ -79,7 +70,6 @@ func (d *SystemDocker) list() ([]Container, error) {
 	containers := []Container{}
 	current := map[string]bool{}
 	for _, id := range ids {
-		// A container that ended between docker ps and docker inspect has no record; it is gone.
 		known, found := d.seen[id]
 		if !found {
 			continue
@@ -96,7 +86,6 @@ func (d *SystemDocker) list() ([]Container, error) {
 	return containers, nil
 }
 
-// inspect reads the containers of ids and keeps them as seen at now.
 func (d *SystemDocker) inspect(ids []string, now time.Time) error {
 	if len(ids) == 0 {
 		return nil
@@ -134,7 +123,6 @@ func parseContainer(line string) (Container, error) {
 	return Container{ID: fields[0], Name: strings.TrimPrefix(fields[1], "/"), WorkingDirectory: directory, Started: started, Paused: fields[4] == "true"}, nil
 }
 
-// Pause freezes the container.
 func (d *SystemDocker) Pause(name string) error {
 	if _, err := dockercli.Run(d.program, d.timeout, "", "pause", name); err != nil {
 		return fmt.Errorf("heavy: docker pause %s failed: %w", name, err)
@@ -142,7 +130,6 @@ func (d *SystemDocker) Pause(name string) error {
 	return nil
 }
 
-// Unpause thaws the container.
 func (d *SystemDocker) Unpause(name string) error {
 	if _, err := dockercli.Run(d.program, d.timeout, "", "unpause", name); err != nil {
 		return fmt.Errorf("heavy: docker unpause %s failed: %w", name, err)

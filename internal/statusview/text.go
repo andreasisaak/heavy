@@ -1,4 +1,3 @@
-// Package statusview prints the queue for `heavy --status`: aligned lines for people, JSON for scripts (G14).
 package statusview
 
 import (
@@ -10,13 +9,8 @@ import (
 	"github.com/andreasisaak/heavy/internal/protocol"
 )
 
-// commandWidth is the longest command a status line shows; a longer one is cut with an ellipsis.
 const commandWidth = 60
 
-// Text prints one aligned line per run: state, id, command, directory (under home as ~), memory and time, and
-// below a waiting run what keeps it from starting, when the daemon names it. Without an active run the first line
-// says the queue is free. estimate is unpredicted_peak_bytes of the personal list, the
-// peak heavy plans a run without history with, 0 for none.
 func Text(runs []protocol.RunStatus, home string, estimate int64) string {
 	var lines strings.Builder
 	active := false
@@ -68,8 +62,6 @@ func homeRelative(directory, home string) string {
 	return directory
 }
 
-// memory is the RSS of an active run, the expected peak of a waiting one, - for a finished one. A run without
-// history shows the estimate heavy plans it with, also while it runs, and ~? while it waits without one.
 func memory(run protocol.RunStatus, estimate int64) string {
 	unknown := run.PredictedBytes == 0
 	switch {
@@ -98,7 +90,6 @@ func moment(run protocol.RunStatus) string {
 	return "since " + time.Unix(run.Since, 0).Format("15:04")
 }
 
-// align pads every column but the last to its widest cell, two spaces apart, as column -t does.
 func align(rows [][]string) string {
 	if len(rows) == 0 {
 		return ""

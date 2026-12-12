@@ -8,7 +8,6 @@ import (
 	"github.com/andreasisaak/heavy/internal/shell"
 )
 
-// directoryOptions name the directory a program works in; the last one wins.
 var directoryOptions = map[string]map[string]bool{
 	"make":     {"-C": true, "--directory": true},
 	"pnpm":     {"-C": true, "--dir": true},
@@ -17,7 +16,6 @@ var directoryOptions = map[string]map[string]bool{
 	"composer": {"-d": true, "--working-dir": true},
 }
 
-// callDirectory is the directory a command works in, from its directory options; `docker compose` also reads COMPOSE_FILE.
 func callDirectory(words []string, cwd string, environment map[string]string) string {
 	program := programName(words[0])
 	if program == "docker" {
@@ -30,19 +28,16 @@ func callDirectory(words []string, cwd string, environment map[string]string) st
 		name, value, assigned := strings.Cut(word, "=")
 		switch {
 		case options[word] && index+1 < len(words):
-			directory = shell.Directory(words[index+1], cwd)
+			directory = shell.DirectoryOrCurrent(words[index+1], cwd)
 		case assigned && options[name]:
-			directory = shell.Directory(value, cwd)
+			directory = shell.DirectoryOrCurrent(value, cwd)
 		case program == "make" && strings.HasPrefix(word, "-C") && len(word) > 2:
-			directory = shell.Directory(word[2:], cwd)
+			directory = shell.DirectoryOrCurrent(word[2:], cwd)
 		}
 	}
 	return directory
 }
 
-// composeDirectory is the compose project directory: options before the compose subcommand win over the
-// environment, as in compose. --project-directory or COMPOSE_PROJECT_DIRECTORY, else the directory of the first
-// compose file from -f or COMPOSE_FILE, else the cwd.
 func composeDirectory(arguments []string, cwd string, environment map[string]string) string {
 	rest := catalogue.SkipOptions(arguments, catalogue.DockerValues)
 	var words []string
@@ -73,7 +68,7 @@ func composeDirectory(arguments []string, cwd string, environment map[string]str
 		projectDirectory = environment["COMPOSE_PROJECT_DIRECTORY"]
 	}
 	if projectDirectory != "" {
-		return shell.Directory(projectDirectory, cwd)
+		return shell.DirectoryOrCurrent(projectDirectory, cwd)
 	}
 	composeFile := options["--file"]
 	if files := filepath.SplitList(environment["COMPOSE_FILE"]); composeFile == "" && len(files) > 0 {
@@ -82,10 +77,9 @@ func composeDirectory(arguments []string, cwd string, environment map[string]str
 	if composeFile == "" {
 		return cwd
 	}
-	return shell.Directory(filepath.Dir(composeFile), cwd)
+	return shell.DirectoryOrCurrent(filepath.Dir(composeFile), cwd)
 }
 
-// execContainer is the container of `docker exec <container> …`.
 func execContainer(words []string) (string, bool) {
 	if filepath.Base(words[0]) != "docker" {
 		return "", false

@@ -8,9 +8,6 @@ import (
 	"github.com/andreasisaak/heavy/internal/testkit"
 )
 
-// handBackScript stands in for the shim of a version manager that holds no version of the program, as the mise
-// shim of yarn under a Node without yarn: it becomes the first program of its name on PATH outside its own folder,
-// and that is the heavy shim again.
 const handBackScript = `own=${0%/*}
 name=${0##*/}
 IFS=:
@@ -20,7 +17,6 @@ for directory in $PATH; do
 done
 exit 127`
 
-// manager puts the hand-back fake of program into a folder of its own and returns the folder.
 func (f *fixture) manager(t *testing.T, program string) string {
 	t.Helper()
 	directory := filepath.Join(f.scratch, "manager")
@@ -61,8 +57,6 @@ func TestCallThatEveryProgramHandsBackFailsWithTheirPaths(t *testing.T) {
 	}
 }
 
-// The note of a pass in another process, inherited through the environment, skips nothing: a program that starts
-// the shim anew as its child gets the first real program again.
 func TestPassOfAnotherProcessSkipsNoProgram(t *testing.T) {
 	f := newFixture(t)
 	passed := "HEAVY_SHIM_PASSED=1:yarn:" + filepath.Join(f.fakes, "yarn")

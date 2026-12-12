@@ -8,7 +8,6 @@ import (
 	"github.com/andreasisaak/heavy/internal/protocol"
 )
 
-// Status asks the daemon for the queue.
 func Status(options daemon.ConnectOptions) (protocol.Status, error) {
 	answer, err := ask(options, protocol.Message{Type: protocol.TypeStatus, Status: &protocol.Status{}})
 	if err != nil {
@@ -20,7 +19,6 @@ func Status(options daemon.ConnectOptions) (protocol.Status, error) {
 	return *answer.Status, nil
 }
 
-// Forward moves the run waiting at position one place ahead and returns the daemon's line about it.
 func Forward(options daemon.ConnectOptions, position int) (string, error) {
 	answer, err := ask(options, protocol.Message{Type: protocol.TypeForward, Forward: &protocol.Forward{Position: position}})
 	if err != nil {
@@ -32,7 +30,6 @@ func Forward(options daemon.ConnectOptions, position int) (string, error) {
 	return answer.Print.Line, nil
 }
 
-// Control pauses, resumes or stops a run: kind is protocol.TypePause, TypeResume or TypeTerminate.
 func Control(options daemon.ConnectOptions, kind, id string) (string, error) {
 	request := protocol.Message{Type: kind}
 	target := &protocol.Target{ID: id}
@@ -54,7 +51,6 @@ func Control(options daemon.ConnectOptions, kind, id string) (string, error) {
 	return answer.Print.Line, nil
 }
 
-// StatusIfRunning asks a running daemon for the queue and starts none; found is false without a daemon.
 func StatusIfRunning(options daemon.ConnectOptions) (status protocol.Status, found bool, err error) {
 	link, found, err := daemon.Reach(options)
 	if err != nil || !found {
@@ -74,7 +70,6 @@ func StatusIfRunning(options daemon.ConnectOptions) (status protocol.Status, fou
 	return *answer.Status, true, nil
 }
 
-// ask sends one request and returns the answer; an error message of the daemon becomes the error.
 func ask(options daemon.ConnectOptions, request protocol.Message) (protocol.Message, error) {
 	link, err := daemon.Connect(options)
 	if err != nil {

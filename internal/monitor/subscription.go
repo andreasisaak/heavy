@@ -10,15 +10,10 @@ import (
 	"github.com/andreasisaak/heavy/internal/protocol"
 )
 
-// lost is why a subscription ended that the monitor makes again after its pause.
 type lost string
 
 func (l lost) Error() string { return string(l) }
 
-// follow subscribes for the target, calls subscribed once the daemon took the subscription, and prints the events
-// meant for its session until the subscription breaks. A lost error makes Run subscribe again; any other error ends
-// Run, such as a daemon that refused this heavy in its hello and would refuse every new try alike. The end of ctx
-// closes the connection.
 func follow(ctx context.Context, deps Dependencies, whom target, subscribed func() error) error {
 	connection, err := deps.Connect()
 	var refused *daemon.RefusedError
@@ -47,7 +42,6 @@ func follow(ctx context.Context, deps Dependencies, whom target, subscribed func
 	}
 }
 
-// deliver receives one event and prints its line when the event is meant for the session.
 func deliver(connection *daemon.Connection, deps Dependencies, whom target) error {
 	message, err := expect(connection, protocol.TypeEvent)
 	if err != nil {
@@ -63,8 +57,6 @@ func deliver(connection *daemon.Connection, deps Dependencies, whom target) erro
 	return notify(deps.Stdout, message.Event.Line)
 }
 
-// expect receives the next message, which must be of the type want; a lost connection, an error message or a
-// message of another type make the monitor subscribe again.
 func expect(connection *daemon.Connection, want string) (protocol.Message, error) {
 	message, err := connection.Receive()
 	switch {
@@ -78,7 +70,6 @@ func expect(connection *daemon.Connection, want string) (protocol.Message, error
 	return message, nil
 }
 
-// article puts "a" or "an" in front of a message type.
 func article(word string) string {
 	if strings.ContainsAny(word[:1], "aeiou") {
 		return "an " + word

@@ -12,7 +12,6 @@ import (
 	"github.com/andreasisaak/heavy/internal/protocol"
 )
 
-// handle serves one connection: the hello, then its messages until the client closes it.
 func (s *server) handle(connection net.Conn) {
 	defer func() {
 		connection.Close()
@@ -51,7 +50,7 @@ func (s *server) handle(connection net.Conn) {
 		return
 	}
 	client := protocol.Identity{Version: hello.Version, Stamp: hello.Stamp}
-	answer.Handover = !hello.Reader && client.Newer(s.identity, s.installedStamp()) && !s.bound()
+	answer.Handover = !hello.Reader && s.takesOver(client) && !s.holdsARunANewDaemonWouldLose()
 	if !send(s, connection, answer) {
 		return
 	}
@@ -65,7 +64,11 @@ func (s *server) handle(connection net.Conn) {
 	s.messages(connection, reader, client)
 }
 
-// messages serves what the first message asks for: a run, a monitor, the status, or a change of a run.
+func (s *server) takesOver(client protocol.Identity) bool {
+	installed := s.installedStamp()
+	return client.NewerVersion(s.identity) || (client.RebuildOf(s.identity) && client.Stamp == installed)
+}
+
 func (s *server) messages(connection net.Conn, reader *bufio.Reader, client protocol.Identity) {
 	message, err := protocol.ReadMessage(reader)
 	if errors.Is(err, io.EOF) {
@@ -101,7 +104,6 @@ func (s *server) messages(connection net.Conn, reader *bufio.Reader, client prot
 	send(s, connection, protocol.Message{Type: protocol.TypeError, Error: &protocol.Failure{Text: err.Error()}})
 }
 
-// send writes a hello or a message; a client that went away is logged and gets no more.
 func send[T protocol.Hello | protocol.Message](s *server, connection net.Conn, value T) bool {
 	if err := protocol.Write(connection, value); err != nil {
 		s.logger.Warn("writing to a client failed", "error", err.Error())

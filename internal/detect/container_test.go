@@ -16,8 +16,6 @@ import (
 
 const composeLabel = `{{index .Config.Labels "com.docker.compose.project.working_dir"}}`
 
-// fakeDocker writes a docker into directory that records its arguments, prints answer to stdout (status 0)
-// or stderr (any other status) and exits with status; it returns the file of the recorded calls.
 func fakeDocker(t *testing.T, directory, answer string, status int) string {
 	t.Helper()
 	calls := filepath.Join(directory, "calls")
@@ -39,7 +37,6 @@ func readFile(t *testing.T, path string) string {
 	return string(data)
 }
 
-// logger writes JSON records without their time into a buffer.
 func logger() (*slog.Logger, *bytes.Buffer) {
 	var buffer bytes.Buffer
 	handler := slog.NewJSONHandler(&buffer, &slog.HandlerOptions{ReplaceAttr: func(groups []string, attribute slog.Attr) slog.Attr {
@@ -51,7 +48,6 @@ func logger() (*slog.Logger, *bytes.Buffer) {
 	return slog.New(handler), &buffer
 }
 
-// test_heavy_detect.py:260
 func TestContainerDirectoryReadsTheComposeLabel(t *testing.T) {
 	directory := t.TempDir()
 	calls := fakeDocker(t, directory, "/sites/main", 0)
@@ -70,7 +66,6 @@ func TestContainerDirectoryReadsTheComposeLabel(t *testing.T) {
 	}
 }
 
-// test_heavy_detect.py:268, the case of a container without the label
 func TestContainerWithoutAComposeLabelHasNoDirectory(t *testing.T) {
 	directory := t.TempDir()
 	calls := fakeDocker(t, directory, "", 0)
@@ -89,7 +84,6 @@ func TestContainerWithoutAComposeLabelHasNoDirectory(t *testing.T) {
 	}
 }
 
-// test_heavy_detect.py:268, the case of a container docker does not know; the failure goes to the log.
 func TestFailedDockerInspectIsLoggedAndFindsNoDirectory(t *testing.T) {
 	directory := t.TempDir()
 	fakeDocker(t, directory, "Error: No such object: gone-web-1", 1)
@@ -121,7 +115,6 @@ func TestMissingDockerIsLoggedAndFindsNoDirectory(t *testing.T) {
 	}
 }
 
-// test_heavy_detect.py:279: a shim is a link to the heavy binary.
 func TestContainerDirectorySkipsTheHeavyShims(t *testing.T) {
 	plugin := t.TempDir()
 	for _, folder := range []string{"bin", "shims", "real"} {
@@ -166,8 +159,6 @@ func TestRealProgramSkipsShimsAndDirectoriesWithoutIt(t *testing.T) {
 	}
 }
 
-// A session started under heavy 0.x keeps that version's shims folder on PATH behind the current shims. Those shims
-// are scripts that run heavy-shim next to them, no links, and their Python code refuses list keys of later versions.
 func TestRealProgramSkipsTheScriptShimsOfHeavyZero(t *testing.T) {
 	plugin := t.TempDir()
 	for _, folder := range []string{"shims", "real"} {

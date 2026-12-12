@@ -15,8 +15,6 @@ import (
 	"github.com/andreasisaak/heavy/internal/protocol"
 )
 
-// FR-10, FR-11: inside an active run the shim passes straight on, and docker exec and run carry the run's id and
-// cores into the container.
 func TestDockerCallInsideARunCarriesTheRun(t *testing.T) {
 	f := newFixture(t)
 	active, _ := f.activeRun(t, "30.602")
@@ -52,7 +50,6 @@ func join(parts ...[]string) []string {
 	return joined
 }
 
-// A run the daemon does not report active is no run: the call gets the verdict and waits in the queue.
 func TestCallWithTheIdOfAnUnknownRunIsQueued(t *testing.T) {
 	f := newFixture(t)
 	_, holding := f.activeRun(t, "30.603")
@@ -72,8 +69,6 @@ func TestCallWithTheIdOfAnUnknownRunIsQueued(t *testing.T) {
 		startedLine("make ci")+regexp.QuoteMeta(printed("make", "ci")), queued.output.String())
 }
 
-// NFR-1: a call that only asks for the version or the help is light without reading a list, even where an entry
-// names the bare program; any other call of that program waits in the queue.
 func TestVersionOrHelpCallPassesWithoutTheLists(t *testing.T) {
 	f := newFixture(t)
 	f.writeProjectList(t, `{"commands": ["make"]}`)
@@ -96,7 +91,6 @@ func TestVersionOrHelpCallPassesWithoutTheLists(t *testing.T) {
 	matchOutput(t, "stdout", startedLine("make --version lint")+regexp.QuoteMeta(printed("make", "--version", "lint")), queued.stdout)
 }
 
-// Without a daemon HEAVY_RUN names no run, and the shim starts no daemon to ask.
 func TestCallWithARunIdButNoDaemonStartsNone(t *testing.T) {
 	f := newFixture(t)
 	arguments := []string{"compose", "exec", "-T", "web", "cat"}
@@ -112,8 +106,6 @@ func TestCallWithARunIdButNoDaemonStartsNone(t *testing.T) {
 	}
 }
 
-// V15: without a daemon a heavy call that carries a run id passes straight through, since its run may be waiting
-// to announce itself to the next daemon; queueing it could wait behind its own run.
 func TestHeavyCallWithARunIdButNoDaemonPassesThrough(t *testing.T) {
 	f := newFixture(t)
 
@@ -127,7 +119,6 @@ func TestHeavyCallWithARunIdButNoDaemonPassesThrough(t *testing.T) {
 	}
 }
 
-// A daemon of another protocol fails the call with its message instead of guessing the run.
 func TestCallInsideARunFailsWhenTheDaemonSpeaksAnotherProtocol(t *testing.T) {
 	f := newFixture(t)
 	listener, err := net.Listen("unix", filepath.Join(f.state, "daemon.sock"))
@@ -156,9 +147,7 @@ func TestCallInsideARunFailsWhenTheDaemonSpeaksAnotherProtocol(t *testing.T) {
 	}
 }
 
-// A personal list written for a newer heavy, or one heavy cannot read, never stops a call: the shim of 1.1.0
-// refused every docker and make call of a session once the list held load.unpredicted_peak_bytes of 1.2.0.
-func TestPersonalListOfANewerHeavyOrABrokenOneLetsTheCallThrough(t *testing.T) {
+func TestPersonalListOfANewerHeavyOrABrokenOneLetsTheCallThroughSilently(t *testing.T) {
 	for name, content := range map[string]string{
 		"key of a newer heavy": `{"load": {"max_parallel": 4, "key_of_a_newer_heavy": 1}, "future": {}}`,
 		"broken value":         `{"projects": []}`,
@@ -183,7 +172,6 @@ func TestPersonalListOfANewerHeavyOrABrokenOneLetsTheCallThrough(t *testing.T) {
 	}
 }
 
-// A real program the system cannot start fails the call as the shell would: 127 for a missing interpreter.
 func TestRealProgramThatCannotStartFailsTheCall(t *testing.T) {
 	f := newFixture(t)
 	real := filepath.Join(f.fakes, "make")
@@ -199,8 +187,6 @@ func TestRealProgramThatCannotStartFailsTheCall(t *testing.T) {
 	}
 }
 
-// A docker call whose container names no compose project because docker inspect fails counts in its cwd alone,
-// and the shim says why.
 func TestFailingContainerLookupIsReported(t *testing.T) {
 	f := newFixture(t)
 	arguments := []string{"exec", "box", "vitest", "run"}

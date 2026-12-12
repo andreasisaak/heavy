@@ -12,23 +12,17 @@ import (
 	"github.com/andreasisaak/heavy/internal/shell"
 )
 
-// The line with which every heavy puts a shims folder in front of PATH is pathStart, the quoted folder, pathMiddle,
-// the quoted folder and pathEnd.
 const (
-	pathStart  = `case "$PATH" in `
-	pathMiddle = `:*) ;; *) export PATH=`
-	pathEnd    = `:"$PATH" ;; esac`
-	// retiredStart replaces pathStart and makes the line a comment. It is as long as pathStart, so the file keeps
-	// its length.
+	pathStart    = `case "$PATH" in `
+	pathMiddle   = `:*) ;; *) export PATH=`
+	pathEnd      = `:"$PATH" ;; esac`
 	retiredStart = `# heavy, stale: `
 )
 
-// retireEarlierShims takes the shims folders of earlier heavy versions off the PATH of the session and reports
-// whether every env file could be cleaned. `claude --resume` applies the env files of all earlier session starts
-// again, and the number in the name of a file changes with the hooks of the installed plugins, so the line of an
-// earlier heavy stays in a file next to CLAUDE_ENV_FILE, which may hold the lines of another plugin by now. Other
-// hooks of this session start append to these files while the hook runs: it therefore overwrites the start of such
-// a line in place and never rewrites a file.
+// `claude --resume` applies the env files of all earlier session starts again, and the number in the name of a
+// file changes with the hooks of the installed plugins, so a file next to CLAUDE_ENV_FILE may hold the lines of
+// another plugin. Other hooks of this session start append to these files while the hook runs, so a line is
+// overwritten in place and a file is never rewritten.
 func retireEarlierShims(deps Dependencies, stderr io.Writer) bool {
 	if deps.EnvFile == "" {
 		return true
@@ -57,8 +51,6 @@ func retireEarlierShims(deps Dependencies, stderr io.Writer) bool {
 	return cleaned
 }
 
-// retireIn makes every line of the file a comment that puts a shims folder of heavy other than kept on PATH, and
-// returns those folders.
 func retireIn(file, kept string) ([]string, error) {
 	content, err := os.ReadFile(file)
 	if err != nil {
@@ -93,7 +85,6 @@ func retireIn(file, kept string) ([]string, error) {
 	return folders, nil
 }
 
-// folderOfPathLine returns the folder that a line puts in front of PATH; the line must be exactly what heavy writes.
 func folderOfPathLine(line string) (string, bool) {
 	rest, found := strings.CutPrefix(line, pathStart)
 	if !found {

@@ -10,14 +10,10 @@ import (
 	"github.com/andreasisaak/heavy/internal/sampler"
 )
 
-// measureDocker lets the daemon measure the Docker VM of the Mac through its helper container.
 func measureDocker(options *daemon.Options, binary, stamp string) {
 	options.VM, options.WithoutVM = vmOptions(binary, stamp)
 }
 
-// vmOptions reach the helper in the Docker VM: the real docker on PATH, bin/heavy-linux next to this binary, the
-// image heavy-helper:<stamp> and a container named after the daemon (design G6). Without docker or without a build
-// stamp the daemon measures no VM and says why.
 func vmOptions(binary, stamp string) (*sampler.VMOptions, string) {
 	docker, found := detect.RealProgram("docker", os.Getenv("PATH"))
 	if !found {

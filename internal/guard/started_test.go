@@ -6,7 +6,6 @@ import (
 	"github.com/andreasisaak/heavy/internal/shell"
 )
 
-// test_heavy_guard.py:723
 func TestCallThatStartsHeavyItselfRunsInTheBackgroundWithTheContext(t *testing.T) {
 	command := "heavy env CHECK_WORKER=1 tests/Complete/checkall.sh"
 
@@ -17,8 +16,6 @@ func TestCallThatStartsHeavyItselfRunsInTheBackgroundWithTheContext(t *testing.T
 	)))
 }
 
-// test_heavy_guard.py:741; the runs sit in a subshell, where the hook names the agent like anywhere it can place
-// heavy.
 func TestBackgroundCallTheScannerCannotPlaceThatStartsHeavyGetsTheContext(t *testing.T) {
 	command := "set -o pipefail; (heavy --directory /sites/main make test-complete && heavy env CHECK_WORKER=1 tests/Complete/checkall.sh) " +
 		"2>&1 | tee /tmp/run.log"
@@ -32,7 +29,6 @@ func TestBackgroundCallTheScannerCannotPlaceThatStartsHeavyGetsTheContext(t *tes
 	)))
 }
 
-// test_heavy_guard.py:866
 func TestFilterBehindAHeavyRunGoesWithANote(t *testing.T) {
 	_, worktree := listed(t)
 	for _, current := range []struct{ command, expected, removed string }{
@@ -53,7 +49,6 @@ func TestFilterBehindAHeavyRunGoesWithANote(t *testing.T) {
 	}
 }
 
-// test_heavy_guard.py:897
 func TestFilterAfterCdIntoTheProjectGoes(t *testing.T) {
 	_, worktree := listed(t)
 	command := "cd " + worktree + " && make ci && make test 2>&1 | tail -5"

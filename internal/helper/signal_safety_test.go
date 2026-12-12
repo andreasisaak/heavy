@@ -2,7 +2,6 @@ package helper_test
 
 import "testing"
 
-// critic 3.2: PIDs 1 and below never get a signal, even when a /proc entry for them carries the tag
 func TestSignalSkipsInitAndTheSpecialPIDs(t *testing.T) {
 	root := t.TempDir()
 	writeEnvironment(t, root, 1, "HEAVY_RUN=run-1")

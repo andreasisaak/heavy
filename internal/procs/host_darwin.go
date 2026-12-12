@@ -8,8 +8,6 @@ import (
 	"strings"
 )
 
-// RSS sums the resident memory of the processes of the group through ps -g, which on macOS selects the processes
-// of a process group; a group without processes has none.
 func (SystemHost) RSS(group int) (int64, error) {
 	output, err := exec.Command("ps", "-o", "rss=", "-g", strconv.Itoa(group)).Output()
 	var exitError *exec.ExitError

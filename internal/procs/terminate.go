@@ -6,9 +6,6 @@ import (
 	"syscall"
 )
 
-// Terminate ends the processes of a run: SIGTERM to the group and the tagged VM processes, SIGCONT to both so a
-// paused run sees the SIGTERM, unpause of its paused containers, and after 10 s SIGKILL to what is still alive. The
-// error says what failed; nothing is sent when the group is refused. The channel closes after the SIGKILL phase.
 func (t Tracker) Terminate(run Run) (<-chan struct{}, error) {
 	if err := t.refuse(run.ProcessGroup); err != nil {
 		return nil, err
@@ -37,10 +34,6 @@ func (t Tracker) Terminate(run Run) (<-chan struct{}, error) {
 	return done, errors.Join(failures...)
 }
 
-// ended drops the error of a signal to a group whose processes all ended, often right after SIGTERM: ending them
-// is what Terminate is for (probe 2026-11-08: every heavy --stop printed "sending SIGCONT …: no such process").
-// macOS answers EPERM instead while the ended processes are zombies; Terminate drops that only for the SIGCONT
-// after a SIGTERM the group took, so a group it may not signal still fails.
 func ended(err error) error {
 	if errors.Is(err, syscall.ESRCH) {
 		return nil
@@ -48,7 +41,6 @@ func ended(err error) error {
 	return err
 }
 
-// kill sends SIGKILL to the group and the tagged VM processes that outlived SIGTERM.
 func (t Tracker) kill(run Run) {
 	if t.Host.Alive(run.ProcessGroup) {
 		t.Logger.Info("killing what is left of a run", "id", run.ID, "process_group", run.ProcessGroup)
@@ -61,8 +53,6 @@ func (t Tracker) kill(run Run) {
 	}
 }
 
-// RSS is the resident memory of a run: its group, its VM processes outside its co-started containers, and those
-// containers. When the VM part fails, the host part comes with the error.
 func (t Tracker) RSS(run Run) (int64, error) {
 	host, err := t.Host.RSS(run.ProcessGroup)
 	if err != nil {

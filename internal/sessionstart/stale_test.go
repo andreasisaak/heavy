@@ -14,19 +14,15 @@ import (
 
 const sessionLine = "export HEAVY_SESSION=5968af83-2137-45a0-b3d2-6d3a974c6814\n"
 
-// pathLine is the line with which every heavy puts a shims folder in front of PATH, and with which other plugins
-// put their own folders there.
 func pathLine(folder string) string {
 	quoted := shell.Quote(folder)
 	return "case \"$PATH\" in " + quoted + ":*) ;; *) export PATH=" + quoted + ":\"$PATH\" ;; esac\n"
 }
 
-// retiredLine is pathLine after the hook took it out of use: a comment of the same length.
 func retiredLine(folder string) string {
 	return "# heavy, stale: " + strings.TrimPrefix(pathLine(folder), "case \"$PATH\" in ")
 }
 
-// scriptShims is the shims folder of a heavy 0.x: scripts that run heavy-shim next to them.
 func scriptShims(t *testing.T, parent string) string {
 	t.Helper()
 	shims := filepath.Join(parent, "shims")
@@ -38,7 +34,6 @@ func scriptShims(t *testing.T, parent string) string {
 	return shims
 }
 
-// linkShims is the shims folder of a heavy 1.x: links to the heavy binary of that version.
 func linkShims(t *testing.T, parent string) string {
 	t.Helper()
 	shims := filepath.Join(parent, "shims")
@@ -70,16 +65,12 @@ func readFile(t *testing.T, path string) string {
 	return string(content)
 }
 
-// start runs the hook with a working directory that is no checkout.
 func start(t *testing.T, envFile string) (int, string, string) {
 	t.Helper()
 	status, stdout, stderr, _ := hook(t, strings.Replace(sessionStart, "%s", t.TempDir(), 1), envFile)
 	return status, stdout, stderr
 }
 
-// 2026-11-23: claude --resume applies the env files of the earlier session starts again. The hook of heavy 0.6.0
-// had the number 4 there, the one of 1.3.0 the number 6, so the file of 0.6.0 stayed, with the line of another
-// plugin that has the number 4 now, and put the script shims of 0.6.0 on PATH.
 func TestAResumedSessionLosesTheShimsOfHeavyZero(t *testing.T) {
 	for _, shellPath := range []string{"/bin/bash", "/bin/zsh"} {
 		t.Run(shellPath, func(t *testing.T) {
@@ -111,8 +102,6 @@ func TestAResumedSessionLosesTheShimsOfHeavyZero(t *testing.T) {
 	}
 }
 
-// The hook of 1.0.4 and the one of 1.3.0 can have the same number, so the line of 1.0.4 stands in the file the
-// hook appends to.
 func TestTheOwnEnvFileLosesTheLinkShimsOfAnEarlierHeavy(t *testing.T) {
 	envFile := filepath.Join(t.TempDir(), "sessionstart-hook-4.sh")
 	old := linkShims(t, t.TempDir())
@@ -130,8 +119,6 @@ func TestTheOwnEnvFileLosesTheLinkShimsOfAnEarlierHeavy(t *testing.T) {
 	}
 }
 
-// Other hooks of the same session start append to their env files while this hook runs. The hook therefore changes
-// bytes in place: the file keeps its length and stays the same file, so no line another hook appends is lost.
 func TestRetiringALineKeepsTheFileAndItsLength(t *testing.T) {
 	session := t.TempDir()
 	old := scriptShims(t, t.TempDir())
@@ -162,8 +149,6 @@ func TestRetiringALineKeepsTheFileAndItsLength(t *testing.T) {
 	}
 }
 
-// The hook of another plugin opens the file, appends a line and closes it, as often as it likes, while this hook
-// retires a line of the same file: every appended line is there afterwards, in its order.
 func TestLinesAppendedWhileTheHookRunsAreAllKept(t *testing.T) {
 	old := scriptShims(t, t.TempDir())
 	for round := 0; round < 20; round++ {
@@ -221,7 +206,6 @@ func TestASecondSessionStartChangesNoRetiredLine(t *testing.T) {
 	}
 }
 
-// A folder with a space or a quote in its name is quoted in the line.
 func TestALineWithAQuotedFolderIsRetired(t *testing.T) {
 	session := t.TempDir()
 	old := scriptShims(t, filepath.Join(t.TempDir(), "it's an old heavy"))
@@ -236,10 +220,6 @@ func TestALineWithAQuotedFolderIsRetired(t *testing.T) {
 	}
 }
 
-// Only a line that puts a shims folder of heavy on PATH goes. Everything else in the env files of the session
-// stays byte for byte: the lines of other plugins, also in the form heavy uses and for a folder named shims, the
-// line for the shims behind the link of this heavy, a folder that is gone, a line that only holds such a line, and
-// a line that names the folder in another quoting than heavy writes.
 func TestLinesThatPutNoEarlierHeavyOnPathStay(t *testing.T) {
 	session := t.TempDir()
 	envFile := filepath.Join(session, "sessionstart-hook-6.sh")
@@ -254,7 +234,6 @@ func TestLinesThatPutNoEarlierHeavyOnPathStay(t *testing.T) {
 	old := scriptShims(t, t.TempDir())
 	gone := filepath.Join(t.TempDir(), "heavy", "0.3.0", "shims")
 	inside := strings.TrimSuffix(pathLine(old), "\n")
-	// heavy quotes a folder with a space; a line that names one without quotes is not from heavy.
 	spaced := scriptShims(t, filepath.Join(t.TempDir(), "old heavy"))
 	unquoted := "case \"$PATH\" in " + spaced + ":*) ;; *) export PATH=" + spaced + ":\"$PATH\" ;; esac\n"
 	kept := "export EXAMPLE=kept\n" + pathLine(foreign) + pathLine(gone) + pathLine(filepath.Join(t.TempDir(), "plan")) +
@@ -290,8 +269,6 @@ func TestLinesThatPutNoEarlierHeavyOnPathStay(t *testing.T) {
 	}
 }
 
-// An env file the hook cannot change fails the hook with the file; the shims of this heavy and the registration
-// are written all the same, and the other files are still cleaned.
 func TestAnEnvFileThatCannotBeChangedFailsTheHookWithItsPath(t *testing.T) {
 	if os.Getuid() == 0 {
 		t.Skip("root writes every file")
@@ -327,7 +304,6 @@ func TestAnEnvFileThatCannotBeChangedFailsTheHookWithItsPath(t *testing.T) {
 	}
 }
 
-// An env file that cannot be read fails the hook too.
 func TestAnEnvFileThatCannotBeReadFailsTheHookWithItsPath(t *testing.T) {
 	if os.Getuid() == 0 {
 		t.Skip("root reads every file")

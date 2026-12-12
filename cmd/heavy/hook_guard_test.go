@@ -47,8 +47,6 @@ type hookAnswer struct {
 	} `json:"hookSpecificOutput"`
 }
 
-// listedCheckout is a git repository whose .heavy.json lists make ci; HOME and the state directory are temporary,
-// and without CLAUDE_PLUGIN_DATA the guard generates no herdr plugin.
 func listedCheckout(t *testing.T) (checkout, state string) {
 	t.Helper()
 	testkit.Home(t)
@@ -101,7 +99,6 @@ func rewrittenWith(t *testing.T, status string) hookAnswer {
 		t.Fatal(err)
 	}
 	want.HookSpecificOutput.UpdatedInput = map[string]json.RawMessage{"command": encoded, "run_in_background": json.RawMessage("true"), "timeout": json.RawMessage("7200000")}
-	// No monitor of the session is connected in these tests, so the context says how to start one (FR-29).
 	want.HookSpecificOutput.AdditionalContext = fmt.Sprintf(hookContext, status, command) +
 		" No heavy monitor is connected for this session; start Monitor with: heavy --monitor --session example-session"
 	return want
@@ -118,7 +115,6 @@ func TestGuardHookPutsThisHeavyInFrontOfAHeavyCommand(t *testing.T) {
 	}
 }
 
-// test_heavy_guard.py:590: the queue comes from the running daemon.
 func TestGuardHookNamesTheRunOfTheRunningDaemon(t *testing.T) {
 	checkout, state := listedCheckout(t)
 	t.Cleanup(func() { stopDaemon(t, state) })
@@ -143,7 +139,6 @@ func TestGuardHookNamesTheRunOfTheRunningDaemon(t *testing.T) {
 	}
 }
 
-// test_heavy_guard.py:600: a queue the hook cannot read denies the call (design G15).
 func TestGuardHookDeniesWhenTheDaemonAnswersNoHello(t *testing.T) {
 	checkout, state := listedCheckout(t)
 	listener, err := net.Listen("unix", filepath.Join(state, "daemon.sock"))

@@ -7,8 +7,6 @@ import (
 	"github.com/andreasisaak/heavy/internal/statusview"
 )
 
-// A run without history is planned with unpredicted_peak_bytes of the personal list; the status says so, while it
-// waits and while it runs. A run with history and a finished run show no estimate.
 func TestStatusNamesTheEstimateOfARunWithoutHistory(t *testing.T) {
 	runs := []protocol.RunStatus{
 		{State: "running", ID: "a1", Command: "make ci", Directory: "/s/a", Since: 1_800_000_000, RSSBytes: 5 * gibibyte / 2, PredictedBytes: 3 * gibibyte},

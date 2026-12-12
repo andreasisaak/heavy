@@ -12,7 +12,6 @@ import (
 
 const redLine = "First red in PHPUnit at 12:00:00: a"
 
-// listRed puts the entry for the program redtest into the personal list for the checkout.
 func listRed(t *testing.T, checkout, entry string) {
 	t.Helper()
 	configuration := filepath.Join(os.Getenv("HOME"), ".config", "heavy", "config.json")
@@ -22,8 +21,6 @@ func listRed(t *testing.T, checkout, entry string) {
 	}
 }
 
-// plan 3.4: a line that matches a red pattern of the entry ends the run; heavy exits 1 within 11 s and names the line
-// last, and the history counts the run as red
 func TestRedLineOnStdoutStopsTheRun(t *testing.T) {
 	for name, target := range map[string]string{"stdout": "", "stderr": " >&2"} {
 		t.Run(name, func(t *testing.T) {
@@ -51,7 +48,6 @@ func TestRedLineOnStdoutStopsTheRun(t *testing.T) {
 	}
 }
 
-// plan 3.4: the patterns are anchored as written, so a line with the words further in stops nothing
 func TestLineThatOnlyHoldsThePatternFurtherInStopsNothing(t *testing.T) {
 	e := setup(t)
 	repo := repository(t)
@@ -65,7 +61,6 @@ func TestLineThatOnlyHoldsThePatternFurtherInStopsNothing(t *testing.T) {
 	}
 }
 
-// plan 3.4: an entry without red patterns never stops a run
 func TestEntryWithoutRedPatternsNeverStops(t *testing.T) {
 	e := setup(t)
 	repo := repository(t)
@@ -79,7 +74,6 @@ func TestEntryWithoutRedPatternsNeverStops(t *testing.T) {
 	}
 }
 
-// plan 3.4: progress without a line end passes through at once while the patterns watch the output
 func TestProgressWithoutALineEndPassesThroughAtOnce(t *testing.T) {
 	e := setup(t)
 	repo := repository(t)
@@ -95,7 +89,6 @@ func TestProgressWithoutALineEndPassesThroughAtOnce(t *testing.T) {
 	}
 }
 
-// critic 3.4: a command that prints a red line and ends at once still ends red, whichever the client sees first
 func TestRedLineRightBeforeTheEndStillEndsRed(t *testing.T) {
 	e := setup(t)
 	repo := repository(t)

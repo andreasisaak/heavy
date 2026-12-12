@@ -7,8 +7,6 @@ import (
 	"github.com/andreasisaak/heavy/internal/helper"
 )
 
-// findFixture holds three processes, two of them with the tag r1, one with r10, which only starts like it, and the
-// entries of /proc that are no processes.
 func findFixture(t *testing.T) string {
 	t.Helper()
 	return fixture(t, merge(hostFiles(),
@@ -20,7 +18,6 @@ func findFixture(t *testing.T) string {
 	))
 }
 
-// plan 3.1: fixture /proc with three processes, two with the tag: find gives exactly these two with their RSS
 func TestFindGivesTheTaggedProcessesWithTheirMemory(t *testing.T) {
 	root := findFixture(t)
 
@@ -45,7 +42,6 @@ func TestFindOfATagNobodyCarriesGivesAnEmptyList(t *testing.T) {
 	}
 }
 
-// a kernel thread has no VmRSS line; it counts with 0 bytes
 func TestFindCountsAProcessWithoutResidentMemoryAsZero(t *testing.T) {
 	root := fixture(t, merge(hostFiles(), process("12", []string{"HEAVY_RUN=r1"}, "", "0::/\n")))
 
@@ -57,7 +53,6 @@ func TestFindCountsAProcessWithoutResidentMemoryAsZero(t *testing.T) {
 	}
 }
 
-// a process that ends between the listing of /proc and the reading of its files is left out
 func TestFindLeavesOutAProcessThatEndedMeanwhile(t *testing.T) {
 	files := merge(hostFiles(), process("101", []string{"HEAVY_RUN=r1"}, "2048", "0::/\n"), process("102", []string{"HEAVY_RUN=r1"}, "2048", "0::/\n"))
 	delete(files, "102/status")

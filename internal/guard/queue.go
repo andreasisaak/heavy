@@ -10,7 +10,6 @@ import (
 	"github.com/andreasisaak/heavy/internal/statusview"
 )
 
-// queueStatus names who runs and how many callers wait ahead, from the daemon's queue.
 func queueStatus(status protocol.Status, now time.Time) string {
 	runs := status.Runs
 	parts := runningNow(runs, now)
@@ -39,8 +38,6 @@ func runningNow(runs []protocol.RunStatus, now time.Time) []string {
 	return lines
 }
 
-// poll denies a call that reads the queue (`heavy --status …`) while a run of the session waits or runs, with the
-// state of that run: the session is woken when the run ends and needs no poll.
 func poll(script shell.Script, input hookInput, deps Dependencies) (*answer, error) {
 	if !readsQueue(script) {
 		return nil, nil
@@ -72,7 +69,6 @@ func poll(script shell.Script, input hookInput, deps Dependencies) (*answer, err
 	return denial(fmt.Sprintf(pollReason, strings.Join(own, "; "), running)), nil
 }
 
-// readsQueue reports a simple command `heavy --status …`.
 func readsQueue(script shell.Script) bool {
 	for _, command := range script.Commands {
 		if len(command.Argv) > 1 && isHeavy(command.Argv[0]) && command.Argv[1] == "--status" {

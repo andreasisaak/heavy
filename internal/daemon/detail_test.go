@@ -9,13 +9,11 @@ import (
 	"github.com/andreasisaak/heavy/internal/protocol"
 )
 
-// detail asks for the status with the machine, as the dashboard does.
 func detail(t *testing.T, state string) protocol.Status {
 	t.Helper()
 	return askStatus(t, state, true)
 }
 
-// askStatus asks for the whole status answer, with or without the machine.
 func askStatus(t *testing.T, state string, withMachine bool) protocol.Status {
 	t.Helper()
 	_, reader, connection := greet(t, state, `{"protocol":1,"version":"","stamp":""}`)
@@ -29,9 +27,6 @@ func askStatus(t *testing.T, state string, withMachine bool) protocol.Status {
 	return *answer.Status
 }
 
-// plan 6.3 and design G13: the dashboard's status carries the machine: its numbers, the free memory of the last
-// 30 minutes in steps of 3 minutes, the biggest containers outside the runs while a dashboard asks, and the last
-// results of the history, newest first
 func TestDetailedStatusCarriesTheMachineForTheDashboard(t *testing.T) {
 	project := repository(t)
 	found, _, err := lists.FindCheckout(project)
@@ -66,7 +61,6 @@ func TestDetailedStatusCarriesTheMachineForTheDashboard(t *testing.T) {
 	if plain.Machine != nil {
 		t.Fatalf("a status without detail carries the machine %+v", plain.Machine)
 	}
-	// critic 6: while the dashboard keeps asking every 2 s, every answer names the containers, also between looks
 	for step := 0; step < 12; step++ {
 		scene.step(t, 1, "a sample", func() bool { return true })
 		if foreign := detail(t, scene.state).Machine.Foreign; len(foreign) != 1 {

@@ -15,9 +15,6 @@ import (
 	"github.com/andreasisaak/heavy/internal/sessionstart"
 )
 
-// runSessionStartHook is `heavy --hook session-start`: the plugin folder is the one above bin/, the PID of
-// Claude Code comes from HEAVY_CLAUDE_PID, which hooks/build.sh sets to its parent, and the herdr plugin runs this
-// binary.
 func runSessionStartHook(stdin io.Reader, stdout, stderr io.Writer) int {
 	claude, err := strconv.Atoi(os.Getenv("HEAVY_CLAUDE_PID"))
 	if err != nil || claude <= 1 {

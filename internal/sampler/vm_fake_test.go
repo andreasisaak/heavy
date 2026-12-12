@@ -15,7 +15,6 @@ import (
 	"github.com/andreasisaak/heavy/internal/testkit"
 )
 
-// fakeDocker is a docker program that logs its calls and runs the real heavy --helper against a fixture /proc.
 type fakeDocker struct {
 	path  string
 	log   string
@@ -23,8 +22,6 @@ type fakeDocker struct {
 	linux string
 }
 
-// dockerBehaviour is the shell code the fake runs for docker version, build and run; {helper} in run stands for
-// heavy --helper against the fixture /proc.
 type dockerBehaviour struct {
 	version string
 	build   string
@@ -71,7 +68,6 @@ esac`
 	return fake
 }
 
-// calls are the docker calls so far, the context folder of a build replaced by <context>.
 func (f *fakeDocker) calls(t *testing.T) []string {
 	t.Helper()
 	content, err := os.ReadFile(f.log)
@@ -98,7 +94,6 @@ func (f *fakeDocker) haveImage(t *testing.T) {
 	}
 }
 
-// procFixture is a /proc of a VM with 6 GiB available, 25 swapped-out pages, load 2.5 and 8 cores.
 func procFixture(t *testing.T) string {
 	t.Helper()
 	root := t.TempDir()
@@ -116,7 +111,6 @@ func procFixture(t *testing.T) string {
 	return root
 }
 
-// vmClock is a clock the test moves by hand.
 type vmClock struct {
 	mutex sync.Mutex
 	now   time.Time
@@ -144,7 +138,6 @@ func newVM(t *testing.T, fake *fakeDocker, clock *vmClock, timeout time.Duration
 	return vm
 }
 
-// started are the calls of a start with the image in place.
 var started = []string{
 	"version --format {{.Server.Version}}",
 	"image inspect --format {{.Id}} heavy-probe-helper:1",

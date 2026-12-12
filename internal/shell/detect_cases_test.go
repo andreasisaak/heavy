@@ -1,6 +1,5 @@
 package shell_test
 
-// Commands of hooks/test_heavy_detect.py, split as hooks/shell_tokens.py split them for the detection.
 var detectCases = []parseCase{
 	{"test_heavy_detect.py:63", "tests/Complete/checkall.sh", []expected{listed("tests", "tests/Complete/checkall.sh")}},
 	{"test_heavy_detect.py:63", "CHECK_WORKER=12 CHECKALL_CASES='Apple' tests/Complete/checkall.sh", []expected{
@@ -41,7 +40,6 @@ var detectCases = []parseCase{
 		listed("make ci", "make", "ci"),
 		listed("docker", "docker", "compose", "exec", "-T", "api", "uv", "run", "pytest", "-x"),
 	}},
-	// 0.6 kept the keywords as words (start 1) and `fi` as a command of its own; the keywords are syntax now.
 	{"test_heavy_detect.py:148", "if pnpm test; then echo green; fi", []expected{
 		clause("pnpm", "pnpm", "test"),
 		clause("echo", "echo", "green"),
@@ -65,7 +63,6 @@ var detectCases = []parseCase{
 	{"test_heavy_detect.py:178", "docker compose --project-directory=/sites/main run --rm --no-deps web pnpm exec vitest run", []expected{
 		listed("docker", "docker", "compose", "--project-directory=/sites/main", "run", "--rm", "--no-deps", "web", "pnpm", "exec", "vitest", "run"),
 	}},
-	// A shell string inside a container is the launcher's business, not a nested string of this shell.
 	{"test_heavy_detect.py:190", "docker compose exec web sh -c 'tail -f /tmp/log; pnpm test'", []expected{
 		listed("docker", "docker", "compose", "exec", "web", "sh", "-c", "tail -f /tmp/log; pnpm test"),
 	}},

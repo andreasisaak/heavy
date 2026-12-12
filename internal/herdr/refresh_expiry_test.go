@@ -7,7 +7,6 @@ import (
 	"github.com/andreasisaak/heavy/internal/protocol"
 )
 
-// FR-30: the row of a run that just ended shows its result and herdr drops it 30 s after the end
 func TestEndedRunKeepsItsRowUntilThirtySecondsAfterItsEnd(t *testing.T) {
 	main := filepath.Join(checkouts(t, "main"), "main")
 
@@ -18,8 +17,6 @@ func TestEndedRunKeepsItsRowUntilThirtySecondsAfterItsEnd(t *testing.T) {
 	check(t, "herdr calls", calls, [][]string{agentList, report("w1:p1", "--token", "heavy=✓ 4m · test", "--ttl-ms", "30000")})
 }
 
-// a run that ended next to a run of another label keeps its row; its expiry goes in a call of its own, since
-// herdr takes one --ttl-ms per call
 func TestEndedRunNextToAnActiveRunKeepsItsRow(t *testing.T) {
 	main := filepath.Join(checkouts(t, "main"), "main")
 	runs := []protocol.RunStatus{running(365, main, "ci"), finished(5, 30, main, "test", 1)}
@@ -33,8 +30,6 @@ func TestEndedRunNextToAnActiveRunKeepsItsRow(t *testing.T) {
 	})
 }
 
-// herdr shows no expiry in `herdr agent list`, so a row of an ended run is reported again on every refresh, with
-// the time left until 30 s after its end
 func TestRowOfAnEndedRunIsReportedAgainWithTheTimeLeft(t *testing.T) {
 	main := filepath.Join(checkouts(t, "main"), "main")
 
@@ -45,8 +40,6 @@ func TestRowOfAnEndedRunIsReportedAgainWithTheTimeLeft(t *testing.T) {
 	check(t, "herdr calls", calls, [][]string{agentList, report("w1:p1", "--token", "heavy=✓ 13m · ci", "--ttl-ms", "20000")})
 }
 
-// the third row of four runs stays `+2 more` when the two runs it stands for end, and takes on the expiry of the
-// later one
 func TestMoreRowTakesTheExpiryOfTheRunsItStandsForWhenTheyEnd(t *testing.T) {
 	main := filepath.Join(checkouts(t, "main"), "main")
 	runs := []protocol.RunStatus{running(365, main, "ci"), running(240, main, "test"), finished(5, 90, main, "ui-test", 0), finished(10, 60, main, "lint", 1)}

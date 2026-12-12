@@ -7,7 +7,6 @@ import (
 	"github.com/andreasisaak/heavy/internal/protocol"
 )
 
-// The dashboard names the estimate a run without history is planned with, while it waits and while it runs.
 func TestMemoryNamesTheEstimateOfARunWithoutHistory(t *testing.T) {
 	cases := []struct {
 		name     string
@@ -32,7 +31,6 @@ func TestMemoryNamesTheEstimateOfARunWithoutHistory(t *testing.T) {
 	}
 }
 
-// The view asks for the estimate with every frame, so a changed personal list shows without a restart.
 func TestViewShowsTheEstimateTheOptionsGive(t *testing.T) {
 	daemon := &fakeDaemon{answers: []fetchAnswer{{status: protocol.Status{Runs: []protocol.RunStatus{
 		{State: "waiting", ID: "run-ui", Label: "ui-test", Directory: "/Users/example/sites/shopfront-performance", Checkout: "/Users/example/sites/shopfront",

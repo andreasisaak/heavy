@@ -11,8 +11,6 @@ func others(count int) func(*scheduler.Measurements) {
 	return func(m *scheduler.Measurements) { m.OtherActive = count }
 }
 
-// The runs of the other users of the machine count as load: a run starts unchecked only when no run is active on
-// the whole machine.
 var otherCases = []struct {
 	name  string
 	state scheduler.State

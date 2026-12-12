@@ -10,7 +10,6 @@ import (
 	"github.com/andreasisaak/heavy/internal/slots"
 )
 
-// statusFor asks for the status as a heavy of the given version and returns the answer as sent and as read.
 func statusFor(t *testing.T, state, version string) (string, []protocol.RunStatus) {
 	t.Helper()
 	_, reader, connection := greet(t, state, `{"protocol":1,"version":"`+version+`","stamp":"","reader":true}`)
@@ -29,8 +28,6 @@ func statusFor(t *testing.T, state, version string) (string, []protocol.RunStatu
 	return line, answer.Status.Runs
 }
 
-// The status names for a waiting run what keeps it. A heavy before 1.3.0 reads the status strictly and fails on a
-// field it does not know, in the hook of every Bash call, so the daemon leaves the reason out for it.
 func TestTheStatusNamesWhyARunWaitsForAHeavyThatKnowsTheField(t *testing.T) {
 	current := startDaemon(t, protocol.Identity{Version: "1.3.0"})
 	started, _ := register(t, current.state)
@@ -49,7 +46,6 @@ func TestTheStatusNamesWhyARunWaitsForAHeavyThatKnowsTheField(t *testing.T) {
 	}
 }
 
-// While the daemons of the machine hold every slot, the status says so.
 func TestTheStatusNamesTheMachineSlotsARunWaitsFor(t *testing.T) {
 	scene := startLoadDaemon(t, plenty)
 	config := scene.limitMachine(t, 1)

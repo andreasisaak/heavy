@@ -1,5 +1,3 @@
-// Package history keeps one record per ended run (design G11) in $STATE/history/YYYY-MM-DD.jsonl, by the local
-// date of the end, and predicts the memory peak of a run from the records of its label and checkout.
 package history
 
 import (
@@ -16,7 +14,6 @@ import (
 	"time"
 )
 
-// Record is one ended run.
 type Record struct {
 	ID            string `json:"id"`
 	Label         string `json:"label"`
@@ -36,10 +33,8 @@ type Record struct {
 	Restarts      int    `json:"restarts"`
 }
 
-// maxRecord is the longest record line a history file holds, as long as the longest protocol line.
 const maxRecord = 4 << 20
 
-// Append adds a record to the file of the local date it ended.
 func Append(directory string, record Record) error {
 	if err := os.MkdirAll(directory, 0o700); err != nil {
 		return fmt.Errorf("heavy: creating the history folder %s: %w", directory, err)
@@ -60,7 +55,6 @@ func Append(directory string, record Record) error {
 	return nil
 }
 
-// Read returns the records of every history file, file by file in date order.
 func Read(directory string) ([]Record, error) {
 	paths, err := filepath.Glob(filepath.Join(directory, "*.jsonl"))
 	if err != nil {
@@ -103,8 +97,6 @@ func readFile(path string) ([]Record, error) {
 	return records, nil
 }
 
-// decode reads one line: every field of a record must be there. A field this heavy does not know is left out: the
-// daemon of a newer heavy may have written it.
 func decode(line []byte) (Record, error) {
 	var current Record
 	if err := json.Unmarshal(line, &current); err != nil {

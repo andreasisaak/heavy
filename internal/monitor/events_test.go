@@ -8,7 +8,6 @@ import (
 	"github.com/andreasisaak/heavy/internal/sessions"
 )
 
-// plan 5.1: the pause of a run of the session gives exactly the daemon's line, and a run of another session none
 func TestMonitorPrintsThePauseOfItsRunAndNothingOfOthers(t *testing.T) {
 	fixture := newFixture(t)
 	fixture.register(t, claudePID, "s-1", "/w/app")
@@ -26,8 +25,6 @@ func TestMonitorPrintsThePauseOfItsRunAndNothingOfOthers(t *testing.T) {
 	}
 }
 
-// plan 5.1: after /clear the registration names a new session; the next event of the new session is printed, one
-// of the old session no longer
 func TestMonitorFollowsTheSessionAfterClear(t *testing.T) {
 	fixture := newFixture(t)
 	fixture.register(t, claudePID, "s-old", "/w/app")
@@ -45,8 +42,6 @@ func TestMonitorFollowsTheSessionAfterClear(t *testing.T) {
 	run.stop(t)
 }
 
-// G10: a notice about a container names a checkout instead of a session: printed for the session's checkout only;
-// a notice without session and checkout is for nobody
 func TestMonitorPrintsForeignNoticesOfItsCheckoutOnly(t *testing.T) {
 	fixture := newFixture(t)
 	fixture.register(t, claudePID, "s-1", "/w/app")
@@ -62,7 +57,6 @@ func TestMonitorPrintsForeignNoticesOfItsCheckoutOnly(t *testing.T) {
 	run.stop(t)
 }
 
-// a session without a checkout gets no notice that names no checkout either
 func TestMonitorWithoutACheckoutPrintsNoNoticeWithoutOne(t *testing.T) {
 	fixture := newFixture(t)
 	fixture.register(t, claudePID, "s-1", "")
@@ -77,8 +71,6 @@ func TestMonitorWithoutACheckoutPrintsNoNoticeWithoutOne(t *testing.T) {
 	run.stop(t)
 }
 
-// plan 5.1: with --session the monitor prints the events of that session and finds its checkout among the
-// registrations
 func TestMonitorWithASessionPrintsItsEventsAndItsCheckout(t *testing.T) {
 	fixture := newFixture(t)
 	fixture.deps.Session = "s-9"
@@ -97,7 +89,6 @@ func TestMonitorWithASessionPrintsItsEventsAndItsCheckout(t *testing.T) {
 	run.stop(t)
 }
 
-// with --session and no registration of that session, only the events naming the session reach it
 func TestMonitorWithAnUnregisteredSessionPrintsOnlyItsRuns(t *testing.T) {
 	fixture := newFixture(t)
 	fixture.deps.Session = "s-9"
@@ -112,7 +103,6 @@ func TestMonitorWithAnUnregisteredSessionPrintsOnlyItsRuns(t *testing.T) {
 	run.stop(t)
 }
 
-// with --session a broken registration among the others is a real error
 func TestMonitorWithASessionAndABrokenRegistrationEndsWithTheReadError(t *testing.T) {
 	fixture := newFixture(t)
 	fixture.deps.Session = "s-9"
@@ -136,7 +126,6 @@ func TestMonitorWithASessionAndABrokenRegistrationEndsWithTheReadError(t *testin
 	}
 }
 
-// a registration that became unreadable after the subscription ends Run with the read error at the next event
 func TestMonitorWhoseRegistrationBecameUnreadableEndsAtTheNextEvent(t *testing.T) {
 	fixture := newFixture(t)
 	fixture.register(t, claudePID, "s-1", "/w/app")
@@ -162,7 +151,6 @@ func TestMonitorWhoseRegistrationBecameUnreadableEndsAtTheNextEvent(t *testing.T
 	}
 }
 
-// a failed write to stdout ends Run with that error: every stdout line is a notice for the model
 func TestMonitorWhoseStdoutFailsEndsWithThatError(t *testing.T) {
 	fixture := newFixture(t)
 	fixture.register(t, claudePID, "s-1", "/w/app")

@@ -13,11 +13,9 @@ import (
 	"github.com/andreasisaak/heavy/internal/testkit"
 )
 
-// psFormat is the format the docker ps call has to ask for, as the plan names it.
 const psFormat = `{{.ID}}\t{{.Names}}\t{{.Label "com.docker.compose.service"}}\t{{.Label "com.docker.compose.project.working_dir"}}`
 
-// fakeDocker writes a docker that records its arguments one per line and then runs answer; it starts the program once,
-// because macOS checks a new executable on its first start.
+// The fake starts once: macOS checks a new executable on its first start.
 func fakeDocker(t *testing.T, answer string) (program, arguments string) {
 	t.Helper()
 	folder := t.TempDir()

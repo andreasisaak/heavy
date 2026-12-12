@@ -10,7 +10,6 @@ import (
 	"strings"
 )
 
-// ReadSample reads the memory, swap, load, processors and pressure below the /proc root of the options.
 func ReadSample(options Options) (Sample, error) {
 	available, err := Field(filepath.Join(options.Root, "meminfo"), "MemAvailable:", "MemAvailable: <n> kB")
 	if err != nil {
@@ -49,7 +48,6 @@ func read(path string) (string, error) {
 	return string(content), nil
 }
 
-// Field is the number after the name at the start of a line of the file, as in meminfo and vmstat.
 func Field(path, name, form string) (int64, error) {
 	content, err := read(path)
 	if err != nil {
@@ -84,7 +82,6 @@ func readLoad(path string) (float64, error) {
 	return load, nil
 }
 
-// readPressure reads memory, cpu and io below the pressure folder; without the folder the kernel has no PSI.
 func readPressure(folder string) (*Pressure, error) {
 	if _, err := os.Stat(folder); errors.Is(err, fs.ErrNotExist) {
 		return nil, nil
@@ -104,7 +101,6 @@ func readPressure(folder string) (*Pressure, error) {
 	return &pressure, nil
 }
 
-// readStall reads the avg10 values of the some and full lines of a pressure file.
 func readStall(path string) (Stall, error) {
 	content, err := read(path)
 	if err != nil {

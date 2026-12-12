@@ -6,8 +6,6 @@ import (
 	"github.com/andreasisaak/heavy/internal/protocol"
 )
 
-// critic 2.5: a run whose client has not told the daemon its process group yet cannot be paused or stopped, and
-// the user hears why instead of a success line
 func TestControlOfARunWithoutItsProcessGroupYetFails(t *testing.T) {
 	current := startDaemon(t, protocol.Identity{})
 	started, _ := register(t, current.state)

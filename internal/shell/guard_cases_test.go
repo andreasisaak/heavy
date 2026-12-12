@@ -1,7 +1,5 @@
 package shell_test
 
-// Calls of hooks/test_heavy_guard.py: where the guard puts heavy in front of a command, and which commands
-// hooks/shell_scan.py could not place, so the guard ran the whole call through heavy.
 var guardCases = []parseCase{
 	{"test_heavy_guard.py:155", `set -o pipefail; make ci 2>&1 | tee /tmp/ci.log; exit_status=$?; echo "ci $exit_status"; exit $exit_status`, []expected{
 		listed("set", "set", "-o", "pipefail"),
@@ -63,25 +61,17 @@ var guardCases = []parseCase{
 	}},
 }
 
-// Calls where 0.6 differed from Bash (specs/heavy-go/analysis.md, Tokenizer-Grenzfälle); Bash holds now.
 var correctedCases = []parseCase{
-	// shlex took `#b` for a comment.
 	{"plan 1.2", "echo a#b make ci", []expected{listed("echo", "echo", "a#b", "make", "ci")}},
-	// shlex took `<` for a redirect and lost the substitution.
 	{"plan 1.2", "diff <(make ci) b", []expected{listed("diff", "diff", "<(make ci)", "b"), substitution("make", "make", "ci")}},
-	// for, do and done were words of pseudo commands.
 	{"plan 1.2", "for f in a; do make ci; done", []expected{clause("make", "make", "ci")}},
 	{"plan 1.2", "make lint\nmake ci", []expected{listed("make lint", "make", "lint"), listed("make ci", "make", "ci")}},
 	{"plan 1.2", "cat <<'EOF'\nmake ci\nEOF", []expected{listed("cat", "cat")}},
-	// Bash expands the substitutions of a heredoc with an unquoted delimiter; 0.6 skipped every heredoc body.
 	{"plan 1.2", "cat <<EOF\n$(make ci)\nEOF", []expected{listed("cat", "cat"), substitution("make", "make", "ci")}},
-	// The remnant "ci`" of a split backtick substitution was a command of its own.
 	{"analysis.md", "x=`make ci` && echo", []expected{substitution("make", "make", "ci"), listed("echo", "echo")}},
-	// A shell that does not execute runs none of its string.
 	{"plan 1.2", "bash -o noexec -c 'make ci'", []expected{listed("bash", "bash", "-o", "noexec", "-c", "make ci")}},
 }
 
-// Shell strings the shell parses again, and the forms of the plan for task 1.2.
 var nestedCases = []parseCase{
 	{"plan 1.2", `eval "make ci"`, []expected{listed("eval", "eval", "make ci"), nested(0, "make", "ci")}},
 	{"plan 1.2", "eval make ci", []expected{listed("eval", "eval", "make", "ci"), nested(0, "make", "ci")}},

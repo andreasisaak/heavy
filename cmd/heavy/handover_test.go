@@ -19,7 +19,6 @@ import (
 	"github.com/andreasisaak/heavy/internal/testkit"
 )
 
-// queued is a `heavy sh -c <script>` of one installed heavy that runs beside the test.
 type queued struct {
 	command *exec.Cmd
 	output  *bytes.Buffer
@@ -38,7 +37,6 @@ func queue(t *testing.T, root, state, directory, script string) *queued {
 	return run
 }
 
-// runs waits for the queue to hold the given states and returns it.
 func runs(t *testing.T, state string, states ...string) []protocol.RunStatus {
 	t.Helper()
 	var last []string
@@ -59,7 +57,6 @@ func runs(t *testing.T, state string, states ...string) []protocol.RunStatus {
 	return nil
 }
 
-// started are the versions of the daemons that started in this state directory, in their order.
 func started(t *testing.T, state string) []string {
 	t.Helper()
 	log, err := os.ReadFile(filepath.Join(state, "daemon.log"))
@@ -82,18 +79,12 @@ func started(t *testing.T, state string) []string {
 	return versions
 }
 
-// The update of heavy on a busy machine: a daemon of the older heavy holds a running and a waiting run when a
-// session with the newer heavy queues its first run. The newer daemon takes over at once. The command of the
-// running run is a child of its client and runs on to its end, once; the waiting run keeps its place and starts
-// after it, in the same worktree; and no client of the older heavy starts a daemon of its own version again.
 func TestTheDaemonOfANewerHeavyTakesOverTheRunsOfAnOlderOne(t *testing.T) {
 	older, newer := installed(t, "1.3.0", "aaa"), installed(t, "1.4.0", "bbb")
 	state, worktree, marks := testkit.StateDir(t), resolvedTemp(t), filepath.Join(t.TempDir(), "marks")
 	t.Cleanup(func() { stopDaemon(t, state) })
 	first := queue(t, older, state, worktree, "echo first starts >> "+marks+"; sleep 4; echo first ends >> "+marks)
 	id := runs(t, state, "running")[0].ID
-	// The daemon takes a pause only once the client named the process group of its command; from then on the run can
-	// go to another daemon.
 	for _, option := range []string{"--pause", "--resume"} {
 		for deadline := time.Now().Add(10 * time.Second); ; time.Sleep(50 * time.Millisecond) {
 			control := exec.Command(filepath.Join(older, "bin", "heavy"), option, id)
@@ -121,7 +112,6 @@ func TestTheDaemonOfANewerHeavyTakesOverTheRunsOfAnOlderOne(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// The third run is in a worktree of its own and starts when the new daemon has heard of the two it took over.
 	order := strings.Replace(string(written), "third runs\n", "", 1)
 	if want := "first starts\nfirst ends\nsecond runs\n"; order != want || !strings.Contains(string(written), "third runs\n") {
 		t.Fatalf("the commands wrote %q, want %q with the third run anywhere after the first start", written, want)

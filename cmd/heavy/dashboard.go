@@ -15,8 +15,6 @@ import (
 	"github.com/andreasisaak/heavy/internal/protocol"
 )
 
-// runDashboard is `heavy --dashboard`, the live view of the queue in the terminal or a herdr pane (design G13). It
-// only watches: it asks a running daemon and starts none, and asks again every 2 s while none answers.
 func runDashboard(arguments []string, stdout, stderr io.Writer) int {
 	if len(arguments) > 0 {
 		fmt.Fprintf(stderr, "heavy: --dashboard takes no arguments, got %s. %s\n", arguments[0], usage)
@@ -42,12 +40,8 @@ func runDashboard(arguments []string, stdout, stderr io.Writer) int {
 	return 0
 }
 
-// dashboardDeadline is how long the dashboard waits for the daemon's answer to one fetch or one action, so a daemon
-// that hangs after its hello cannot freeze the view.
 const dashboardDeadline = 5 * time.Second
 
-// dashboardFetch asks a running daemon for the queue with the machine (Status with Detail); without a daemon it
-// says so and starts none.
 func dashboardFetch(connect daemon.ConnectOptions) func() (protocol.Status, error) {
 	return func() (protocol.Status, error) {
 		link, found, err := daemon.Reach(connect)
@@ -69,8 +63,6 @@ func dashboardFetch(connect daemon.ConnectOptions) func() (protocol.Status, erro
 	}
 }
 
-// dashboardSend sends the action of a key over the connection --forward, --pause, --resume and --stop use, which
-// starts a daemon when none answers, and returns the daemon's line about it.
 func dashboardSend(connect daemon.ConnectOptions) func(protocol.Message) (string, error) {
 	return func(message protocol.Message) (string, error) {
 		switch message.Type {
@@ -94,8 +86,6 @@ func dashboardSend(connect daemon.ConnectOptions) func(protocol.Message) (string
 	}
 }
 
-// askWithin sends the request and returns the daemon's answer within dashboardDeadline; what names the request in
-// the error of a daemon that does not answer in time, and an error message of the daemon becomes the error.
 func askWithin(link *daemon.Connection, request protocol.Message, what string) (protocol.Message, error) {
 	if err := link.SetDeadline(time.Now().Add(dashboardDeadline)); err != nil {
 		return protocol.Message{}, fmt.Errorf("heavy: setting the deadline of the %s: %w", what, err)

@@ -8,7 +8,6 @@ import (
 	"github.com/andreasisaak/heavy/internal/shell"
 )
 
-// target is what a launcher starts: a command, or a package script by name when script is set.
 type target struct {
 	command []string
 	script  *packageScript
@@ -54,7 +53,6 @@ var launchers = map[string]func([]string) []target{
 	"ddev":     ddev,
 }
 
-// unwrap returns what a launcher starts; launcher is false when program is no launcher.
 func unwrap(program string, arguments []string) (launched []target, launcher bool) {
 	if shell.IsShell(program) {
 		return shellString(arguments), true
@@ -69,7 +67,6 @@ func unwrap(program string, arguments []string) (launched []target, launcher boo
 	return unwrapper(arguments), true
 }
 
-// SkipOptions returns the words after the leading options; an option in values takes the next word, `--` ends the options.
 func SkipOptions(words []string, values map[string]bool) []string {
 	index := 0
 	for index < len(words) && strings.HasPrefix(words[index], "-") {
@@ -88,7 +85,6 @@ func SkipOptions(words []string, values map[string]bool) []string {
 	return words[index:]
 }
 
-// shellString is every command of the string of `sh -c`. A string that is no valid Bash runs no command.
 func shellString(arguments []string) []target {
 	for index := 0; index < len(arguments)-1; index++ {
 		word := arguments[index]
@@ -122,7 +118,6 @@ func uvx(arguments []string) []target {
 	return []target{{command: SkipOptions(arguments, uvxValues)}}
 }
 
-// runSubcommand is `poetry run <command>` and `pipenv run <command>`.
 func runSubcommand(arguments []string) []target {
 	if len(arguments) > 0 && arguments[0] == "run" {
 		return []target{{command: arguments[1:]}}
@@ -130,7 +125,6 @@ func runSubcommand(arguments []string) []target {
 	return nil
 }
 
-// pythonModule is the module of `python -m <module>`; `python -c` runs no runner.
 func pythonModule(arguments []string) []target {
 	index := 0
 	for index < len(arguments) && strings.HasPrefix(arguments[index], "-") {
@@ -148,7 +142,6 @@ func pythonModule(arguments []string) []target {
 	return nil
 }
 
-// interpreted is php and node: the script they run counts as the program, `vendor/bin/phpunit` as `phpunit`.
 func interpreted(values, stop map[string]bool) func([]string) []target {
 	return func(arguments []string) []target {
 		if anyOf(arguments, stop) {
@@ -180,7 +173,6 @@ func composer(arguments []string) []target {
 	return []target{{script: &packageScript{launcher: "composer", name: command, arguments: rest}}}
 }
 
-// ddev passes the rest to the tool of that name: `ddev composer test`, `ddev php artisan test`.
 func ddev(arguments []string) []target {
 	return []target{{command: arguments}}
 }

@@ -6,34 +6,39 @@ import (
 	"strings"
 )
 
-// Directories returns the shell's directory at each command, starting in cwd: a `cd <dir>`
-// moves it for every command after it, inside a subshell or shell string too, as in 0.6.
 func (s Script) Directories(cwd string) []string {
 	directories := make([]string, 0, len(s.Commands))
 	directory := cwd
 	for _, command := range s.Commands {
 		directories = append(directories, directory)
 		if len(command.Argv) > 1 && filepath.Base(command.Argv[0]) == "cd" {
-			directory = Directory(command.Argv[1], directory)
+			directory = DirectoryOrCurrent(command.Argv[1], directory)
 		}
 	}
 	return directories
 }
 
-// Directory is the directory a path names from cwd. A path the shell still has to expand
-// ($D, ${ROOT}/x, backticks, ~user) keeps cwd: an unknown target in a project with heavy
-// on still counts as that project, which errs towards the queue.
-func Directory(path, cwd string) string {
-	if strings.ContainsAny(path, "$`") {
-		return cwd
+func DirectoryOrCurrent(path, current string) string {
+	if directory, known := literalDirectory(path, current); known {
+		return directory
+	}
+	return current
+}
+
+func literalDirectory(path, current string) (directory string, known bool) {
+	if stillToExpand(path) {
+		return "", false
 	}
 	if path == "~" || strings.HasPrefix(path, "~/") {
 		path = os.Getenv("HOME") + path[1:]
-	} else if strings.HasPrefix(path, "~") {
-		return cwd
 	}
 	if filepath.IsAbs(path) {
-		return filepath.Clean(path)
+		return filepath.Clean(path), true
 	}
-	return filepath.Join(cwd, path)
+	return filepath.Join(current, path), true
+}
+
+func stillToExpand(path string) bool {
+	otherUsersHome := strings.HasPrefix(path, "~") && path != "~" && !strings.HasPrefix(path, "~/")
+	return strings.ContainsAny(path, "$`") || otherUsersHome
 }

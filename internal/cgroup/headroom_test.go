@@ -11,7 +11,6 @@ import (
 
 const gibibyte = int64(1) << 30
 
-// tree writes files below a new root: every key is a path, every value the content.
 func tree(t *testing.T, files map[string]string) string {
 	t.Helper()
 	root := t.TempDir()
@@ -136,8 +135,6 @@ func TestHeadroomWithoutTheCgroupFileIsAnError(t *testing.T) {
 	}
 }
 
-// File cache counts as free: the kernel gives it back before the limit holds anything up, and MemAvailable of
-// the machine counts it as available too.
 func TestHeadroomCountsTheFileCacheOfAGroupAsFree(t *testing.T) {
 	proc := procOf(t, "0::/user.slice\n")
 	groups := tree(t, map[string]string{

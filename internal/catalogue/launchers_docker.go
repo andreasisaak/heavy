@@ -1,6 +1,5 @@
 package catalogue
 
-// Options of docker, docker compose, and docker exec and run that take the next word.
 var (
 	DockerValues  = set("-c", "--context", "-H", "--host", "-l", "--log-level", "--config")
 	ComposeValues = set(
@@ -18,7 +17,6 @@ var (
 	))
 )
 
-// docker starts the command of `docker [compose|container] exec|run [options] <target> <command>`.
 func docker(arguments []string) []target {
 	rest := SkipOptions(arguments, DockerValues)
 	if len(rest) > 0 && rest[0] == "compose" {

@@ -7,13 +7,11 @@ import (
 	"github.com/andreasisaak/heavy/internal/shell"
 )
 
-// runnerCases hold a call and the runner it starts, "" for a light call.
 var runnerCases = []struct {
 	origin  string
 	command string
 	want    string
 }{
-	// test_heavy_call_names_its_runner
 	{"test_heavy_runners.py:15", "docker compose exec -T web pnpm exec vitest run --project unit", "vitest"},
 	{"test_heavy_runners.py:16", "docker exec -w /app/apps/web analytics-web-1 sh -c 'pnpm exec vitest run --project unit 2>&1 | tail'", "vitest"},
 	{"test_heavy_runners.py:17", "docker compose exec -T web sh -c 'cd /app/apps/web && pnpm exec vitest run --project storybook'", "vitest"},
@@ -72,7 +70,6 @@ var runnerCases = []struct {
 	{"test_heavy_runners.py:74", "vitest run --setupFiles tests/setup.ts", "vitest"},
 	{"test_heavy_runners.py:75", "pnpm exec vitest run --globalSetup tests/global.ts", "vitest"},
 	{"test_heavy_runners.py:76", "artisan test --filter=CartTest", "artisan test"},
-	// test_light_call_has_no_runner
 	{"test_heavy_runners.py:87", "docker compose exec -T web pnpm exec vitest run --project unit tests/nuxt/a.spec.ts tests/nuxt/b.spec.ts", ""},
 	{"test_heavy_runners.py:88", "docker compose exec -T app php artisan test tests/Feature/CartTest.php", ""},
 	{"test_heavy_runners.py:89", "pytest -x tests/test_cart.py::test_total", ""},
@@ -118,13 +115,11 @@ var runnerCases = []struct {
 	{"test_heavy_runners.py:131", "heavy docker compose exec web pnpm exec vitest run", ""},
 	{"test_heavy_runners.py:132", "echo pytest", ""},
 	{"test_heavy_runners.py:133", "", ""},
-	// test_linter_given_a_list_of_files_stays_light_at_any_length
 	{"test_heavy_runners.py:143", "pnpm exec eslint src/portal/file0.ts src/portal/file1.ts src/portal/file2.ts src/portal/file3.ts src/portal/file4.ts src/portal/file5.ts src/portal/file6.ts src/portal/file7.ts src/portal/file8.ts src/portal/file9.ts src/portal/file10.ts src/portal/file11.ts src/portal/file12.ts src/portal/file13.ts src/portal/file14.ts src/portal/file15.ts src/portal/file16.ts src/portal/file17.ts src/portal/file18.ts src/portal/file19.ts src/portal/file20.ts src/portal/file21.ts src/portal/file22.ts src/portal/file23.ts src/portal/file24.ts", ""},
 	{"test_heavy_runners.py:144", "pnpm exec eslint --fix --cache src/a.ts src/b.vue src/c.ts src/d.ts", ""},
 	{"test_heavy_runners.py:145", "npx eslint -f json --max-warnings 0 src/a.ts src/b.ts src/c.ts src/d.ts", ""},
 	{"test_heavy_runners.py:146", "eslint -c eslint.config.js src/a.ts src/b.ts src/c.ts src/d.ts", ""},
 	{"test_heavy_runners.py:147", "stylelint --fix src/a.css src/b.scss src/c.css src/d.scss", ""},
-	// test_linter_given_a_directory_a_glob_or_nothing_checks_a_whole_tree
 	{"test_heavy_runners.py:157", "pnpm exec eslint .", "eslint"},
 	{"test_heavy_runners.py:158", "pnpm exec eslint src", "eslint"},
 	{"test_heavy_runners.py:159", "pnpm exec eslint --fix .", "eslint"},
@@ -132,26 +127,21 @@ var runnerCases = []struct {
 	{"test_heavy_runners.py:161", "pnpm exec eslint", "eslint"},
 	{"test_heavy_runners.py:162", "pnpm exec eslint src/a.ts src/lists", "eslint"},
 	{"test_heavy_runners.py:163", "stylelint '**/*.scss'", "stylelint"},
-	// test_phpstan_flag_in_front_of_a_file_leaves_the_file_a_target
 	{"test_heavy_runners.py:174", "docker compose exec app vendor/bin/phpstan analyse --memory-limit=1G --no-progress app/Modules/TravelAgents/Errors/TravelAgentAnonymized.php", ""},
 	{"test_heavy_runners.py:175", "vendor/bin/phpstan analyse --debug --xdebug app/Example.php", ""},
 	{"test_heavy_runners.py:176", "vendor/bin/phpstan analyse --error-format table --no-progress app/Example.php app/Other.php", ""},
-	// test_phpstan_option_value_is_no_target
 	{"test_heavy_runners.py:186", "vendor/bin/phpstan analyse --no-progress -a tools/autoload.php", "phpstan"},
 	{"test_heavy_runners.py:187", "vendor/bin/phpstan analyse --autoload-file tools/autoload.php", "phpstan"},
 	{"test_heavy_runners.py:188", "vendor/bin/phpstan analyse --tmp-file /tmp/edited.php --instead-of app/Example.php", "phpstan"},
-	// infection runs the whole suite with mutants, whatever it names (FR-5)
 	{"plan 1.3", "infection run --threads=3", "infection"},
 	{"plan 1.3", "vendor/bin/infection --filter=src/A.php", "infection"},
 	{"plan 1.3", "infection --help", ""},
 	{"plan 1.3", "infection -h", ""},
 	{"plan 1.3", "docker compose exec -T app vendor/bin/infection --version", ""},
 	{"plan 1.3", "docker compose exec -T app php vendor/bin/infection --threads=max", "infection"},
-	// An empty word is a subcommand, as in 0.6
 	{"plan 1.3", "deptrac ''", ""},
 }
 
-// words splits a call as the shell does, with the assignments and wrappers in front of the program.
 func words(t *testing.T, command string) []string {
 	t.Helper()
 	script, err := shell.Parse(command)

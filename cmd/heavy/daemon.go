@@ -21,16 +21,11 @@ import (
 )
 
 const (
-	// idleTimeout is how long the daemon stays without runs and subscribers (design G3).
-	idleTimeout = 10 * time.Minute
-	// helloTimeout is how long a new connection may take to send its hello.
+	idleTimeout  = 10 * time.Minute
 	helloTimeout = 5 * time.Second
-	// vmTimeout bounds each request to the helper in the VM and each short docker call.
-	vmTimeout = 5 * time.Second
+	vmTimeout    = 5 * time.Second
 )
 
-// runDaemon serves the queue until the daemon idles, hands over or gets SIGTERM or SIGINT. With --detach it starts the
-// daemon in a session of its own and ends at once, the step daemon.Connect starts it through.
 func runDaemon(arguments []string, stderr io.Writer) int {
 	if len(arguments) == 1 && arguments[0] == "--detach" {
 		return detachDaemon(stderr)
@@ -74,10 +69,6 @@ func runDaemon(arguments []string, stderr io.Writer) int {
 	return 0
 }
 
-// herdrRedraw runs the plugin action refresh in every running herdr server, the default one and each
-// `herdr --session <name>`, within 5 s each; nil without herdr on PATH, and for a daemon of another state directory
-// than ~/.cache/heavy: the herdr plugin reads the queue of that one, and tests and probes, which use their own, never
-// reach the real herdr (V34).
 func herdrRedraw(state string) func() error {
 	home, err := os.UserHomeDir()
 	if err != nil || state != filepath.Join(home, ".cache", "heavy") {
@@ -96,7 +87,6 @@ func herdrRedraw(state string) func() error {
 	}
 }
 
-// installedStamp reads the stamp of the build next to the binary, which a rebuild replaces while the daemon runs.
 func installedStamp(binary string) func() (string, error) {
 	return func() (string, error) {
 		identity, err := protocol.LocalIdentity(binary)
@@ -104,7 +94,6 @@ func installedStamp(binary string) func() (string, error) {
 	}
 }
 
-// ownBinary is the path of this binary, through the link a shim may have started it by.
 func ownBinary() (string, error) {
 	executable, err := os.Executable()
 	if err != nil {
@@ -117,7 +106,6 @@ func ownBinary() (string, error) {
 	return resolved, nil
 }
 
-// ownIdentity is the identity of this binary.
 func ownIdentity() (protocol.Identity, error) {
 	binary, err := ownBinary()
 	if err != nil {
@@ -126,7 +114,6 @@ func ownIdentity() (protocol.Identity, error) {
 	return protocol.LocalIdentity(binary)
 }
 
-// detachDaemon is `heavy --daemon --detach`.
 func detachDaemon(stderr io.Writer) int {
 	binary, err := ownBinary()
 	if err != nil {

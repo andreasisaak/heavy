@@ -14,7 +14,6 @@ import (
 	"github.com/andreasisaak/heavy/internal/procs"
 )
 
-// group starts sh with two sleeps in a process group of its own and returns the group and the PIDs in it.
 func group(t *testing.T) (int, []int) {
 	t.Helper()
 	leader, pids, _ := groupWithCommand(t)
@@ -48,7 +47,6 @@ func groupWithCommand(t *testing.T) (int, []int, *exec.Cmd) {
 	return 0, nil, nil
 }
 
-// rssOf sums what ps shows for each PID, in bytes.
 func rssOf(t *testing.T, pids []int) int64 {
 	t.Helper()
 	var total int64
@@ -153,7 +151,7 @@ func stateOf(t *testing.T, pid int) string {
 	return "not T"
 }
 
-// The fact Terminate relies on: macOS refuses a signal to a group of zombies with EPERM, not ESRCH.
+// macOS refuses a signal to a group of zombies with EPERM, not ESRCH.
 func TestSystemHostSignalToAGroupOfZombiesIsRefused(t *testing.T) {
 	leader, _ := group(t)
 	if err := syscall.Kill(-leader, syscall.SIGKILL); err != nil {

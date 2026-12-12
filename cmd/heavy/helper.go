@@ -9,7 +9,6 @@ import (
 	"github.com/andreasisaak/heavy/internal/helper"
 )
 
-// runHelper is `heavy --helper [--root <dir>]`: the side of heavy in the Docker VM, answering on stdin and stdout.
 func runHelper(arguments []string, stdout, stderr io.Writer) int {
 	root := "/proc"
 	for len(arguments) > 0 {

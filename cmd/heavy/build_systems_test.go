@@ -13,7 +13,6 @@ import (
 	"github.com/andreasisaak/heavy/internal/testkit"
 )
 
-// On Linux docker runs without a VM, so build.sh builds bin/heavy alone and misses no bin/heavy-linux.
 func TestBuildScriptOnLinuxBuildsNoHelperForAVM(t *testing.T) {
 	plugin := newLinuxRoot(t)
 
@@ -29,7 +28,6 @@ func TestBuildScriptOnLinuxBuildsNoHelperForAVM(t *testing.T) {
 	}
 }
 
-// A failed build on Linux leaves no half-written binary behind.
 func TestBuildScriptOnLinuxThatFailsLeavesNothingBehind(t *testing.T) {
 	plugin := newLinuxRoot(t)
 	write(t, filepath.Join(plugin.fakes, "fail"), "")
@@ -44,8 +42,7 @@ func TestBuildScriptOnLinuxThatFailsLeavesNothingBehind(t *testing.T) {
 	}
 }
 
-// toolsWithout links the programs build.sh needs into a folder of their own, so a test can leave one out. The
-// folder holds no go: /usr/bin has one on some machines, such as the Ubuntu runner of the CI.
+// /usr/bin has a go on some machines, such as the Ubuntu runner of the CI, so the folder holds no go.
 func toolsWithout(t *testing.T, missing string) string {
 	t.Helper()
 	folder := t.TempDir()
@@ -61,8 +58,6 @@ func toolsWithout(t *testing.T, missing string) string {
 	return folder
 }
 
-// The stamp is the same with shasum (macOS, perl) and with sha256sum (coreutils), so either machine reads the
-// stamp of the other build.
 func TestBuildScriptStampsWithSha256sumWhereShasumIsMissing(t *testing.T) {
 	plugin := newPluginRoot(t)
 	withShasum := toolsWithout(t, "sha256sum")
@@ -92,7 +87,6 @@ func TestBuildScriptStampsWithSha256sumWhereShasumIsMissing(t *testing.T) {
 	}
 }
 
-// Without shasum and sha256sum build.sh says what it misses instead of stamping every build alike.
 func TestBuildScriptWithoutAChecksumProgramSaysSo(t *testing.T) {
 	plugin := newPluginRoot(t)
 	tools := toolsWithout(t, "shasum")
@@ -109,7 +103,7 @@ func TestBuildScriptWithoutAChecksumProgramSaysSo(t *testing.T) {
 }
 
 // On a machine with several users, kill -0 cannot reach the build of another user; its entry in /proc shows that
-// it lives, so its lock is not taken over.
+// it lives.
 func TestBuildScriptMonitorWaitsForTheBuildOfAnotherUser(t *testing.T) {
 	if runtime.GOOS != "linux" || os.Geteuid() == 0 {
 		t.Skip("needs /proc and a process of another user, which root signals anyway")
@@ -133,9 +127,6 @@ func TestBuildScriptMonitorWaitsForTheBuildOfAnotherUser(t *testing.T) {
 	}
 }
 
-// On the Ubuntu runner of the CI two sessions that started at once both built: each mkdir of the lock folder
-// reported success (trace of 2026-11-11). The lock must not depend on mkdir failing for a folder that exists, so
-// this mkdir never does.
 func TestBuildScriptBuildsOnceAlthoughMkdirSucceedsOnAnExistingFolder(t *testing.T) {
 	plugin := newPluginRoot(t)
 	mkdir, err := exec.LookPath("mkdir")

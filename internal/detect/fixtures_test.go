@@ -12,8 +12,6 @@ import (
 	"github.com/andreasisaak/heavy/internal/shell"
 )
 
-// checkout creates a git repository at path with a .heavy.json of the given commands, none for "none",
-// and returns its resolved path.
 func checkout(t *testing.T, path string, commands ...any) string {
 	t.Helper()
 	if output, err := exec.Command("git", "init", "-q", path).CombinedOutput(); err != nil {
@@ -47,14 +45,12 @@ func noPersonal() lists.Personal {
 	return lists.Personal{Projects: map[string]lists.Switch{}, Load: lists.DefaultLoad()}
 }
 
-// options of a detection; containers maps container names to their compose working directory.
 type options struct {
 	personal    lists.Personal
 	containers  map[string]string
 	environment map[string]string
 }
 
-// detected runs the detection on a call as the guard would, with fake container labels.
 func detected(t *testing.T, command, cwd string, given options) []detect.Match {
 	t.Helper()
 	script, err := shell.Parse(command)
@@ -92,7 +88,6 @@ func directories(found []detect.Match) []string {
 	return matched
 }
 
-// entry returns the entry of the project at directory that has the given words, for an expected match.
 func entry(t *testing.T, directory string, words ...string) *lists.Entry {
 	t.Helper()
 	project, err := lists.ProjectOf(directory, noPersonal())

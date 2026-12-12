@@ -17,8 +17,6 @@ import (
 	"github.com/andreasisaak/heavy/internal/slots"
 )
 
-// limitMachine writes the machine configuration of the scene with a new slot folder and waits until the daemon
-// has read it: a sample runs after the tick that asks for it, so the test waits for the daemon's own word.
 func (s *loadScene) limitMachine(t *testing.T, limit int) slots.Config {
 	t.Helper()
 	config := slots.Config{Path: filepath.Join(s.state, "machine.json"), MaxParallel: limit, Folder: t.TempDir()}
@@ -27,7 +25,6 @@ func (s *loadScene) limitMachine(t *testing.T, limit int) slots.Config {
 	return config
 }
 
-// limitLogged reports whether the daemon logged that it took the machine configuration.
 func limitLogged(t *testing.T, state string, config slots.Config) bool {
 	t.Helper()
 	for _, record := range logRecords(t, state) {
@@ -38,7 +35,6 @@ func limitLogged(t *testing.T, state string, config slots.Config) bool {
 	return false
 }
 
-// pass lets the daemon take the given number of samples and gives the clients a moment to print.
 func (s *loadScene) pass(t *testing.T, samples int) {
 	t.Helper()
 	for done := 0; done < samples; done++ {
@@ -56,8 +52,6 @@ func acquire(t *testing.T, pool *slots.Pool, config slots.Config) bool {
 	return taken
 }
 
-// hold takes a slot for another user. The daemon locks each free slot for a moment while it counts the slots of
-// others, so a first try can find the slot taken; the next one gets it.
 func hold(t *testing.T, pool *slots.Pool, config slots.Config) {
 	t.Helper()
 	waitFor(t, func() bool { return acquire(t, pool, config) }, "a free machine slot for the other user")
@@ -75,8 +69,6 @@ func (s *loadScene) end(t *testing.T, client *heavyClient) {
 	}
 }
 
-// The limit of the machine holds over the daemons of all users: a run waits while the daemon of another user
-// holds the only slot, starts when that one frees it, and holds it until its command ends.
 func TestARunWaitsForTheMachineSlotAnotherUserHolds(t *testing.T) {
 	scene := startLoadDaemon(t, plenty)
 	config := scene.limitMachine(t, 1)
@@ -101,7 +93,6 @@ func TestARunWaitsForTheMachineSlotAnotherUserHolds(t *testing.T) {
 	scene.step(t, 3, "free slot after the run", func() bool { return acquire(t, other, config) })
 }
 
-// With a machine configuration its limit stands in for the default of three runs per user.
 func TestTheMachineLimitReplacesTheDefaultOfThreeRuns(t *testing.T) {
 	scene := startLoadDaemon(t, plenty)
 	scene.limitMachine(t, 4)
@@ -123,7 +114,6 @@ func TestTheMachineLimitReplacesTheDefaultOfThreeRuns(t *testing.T) {
 	}
 }
 
-// A user's own max_parallel still lowers the limit for that user.
 func TestAPersonalLimitBelowTheMachineLimitHolds(t *testing.T) {
 	scene := startLoadDaemon(t, plenty)
 	write(t, scene.configuration, `{`+strings.Replace(neutralLoad, `"load": {`, `"load": {"max_parallel": 1, `, 1)+`}`)
@@ -141,7 +131,6 @@ func TestAPersonalLimitBelowTheMachineLimitHolds(t *testing.T) {
 	}
 }
 
-// A broken machine configuration keeps the last good one and is logged once.
 func TestABrokenMachineConfigurationKeepsTheLastOne(t *testing.T) {
 	scene := startLoadDaemon(t, plenty)
 	config := scene.limitMachine(t, 1)
@@ -170,7 +159,6 @@ func TestABrokenMachineConfigurationKeepsTheLastOne(t *testing.T) {
 	}
 }
 
-// Without the slot folder the run starts and says what is missing: a machine that starts nothing helps nobody.
 func TestWithoutTheSlotFolderARunStartsAndSaysSo(t *testing.T) {
 	scene := startLoadDaemon(t, plenty)
 	config := scene.limitMachine(t, 2)
@@ -188,8 +176,6 @@ func TestWithoutTheSlotFolderARunStartsAndSaysSo(t *testing.T) {
 	}
 }
 
-// A run that runs already, announced again after a daemon ended, takes a machine slot; without a free one it keeps
-// running, and the log says that it runs beyond the limit.
 func TestAnAdoptedRunningRunTakesAMachineSlot(t *testing.T) {
 	current := startDaemon(t, protocol.Identity{})
 	config := slots.Config{Path: filepath.Join(current.state, "machine.json"), MaxParallel: 1, Folder: t.TempDir()}
@@ -199,7 +185,6 @@ func TestAnAdoptedRunningRunTakesAMachineSlot(t *testing.T) {
 	current.clock.tick(t, now)
 	waitFor(t, func() bool { return limitLogged(t, current.state, config) }, "the machine limit in the daemon log")
 	adopt := func(id, checkout string) {
-		// The run's group is a real one of this test: the daemon ends the group of a run whose client went away.
 		command := exec.Command("sleep", "30.91")
 		command.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 		if err := command.Start(); err != nil {
@@ -237,8 +222,6 @@ func TestAnAdoptedRunningRunTakesAMachineSlot(t *testing.T) {
 	}
 }
 
-// A run that started without a slot, as before the slot folder existed, takes one as soon as it can, so the
-// daemons of other users count it.
 func TestARunWithoutASlotTakesOneOnceTheFolderIsThere(t *testing.T) {
 	scene := startLoadDaemon(t, plenty)
 	config := scene.limitMachine(t, 1)

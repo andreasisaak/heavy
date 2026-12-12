@@ -7,12 +7,10 @@ import (
 	"github.com/andreasisaak/heavy/internal/scheduler"
 )
 
-// estimate sets unpredicted_peak_bytes, the expected peak of a run without history.
 func estimate(bytes int64) func(*scheduler.Config) {
 	return func(cfg *scheduler.Config) { cfg.Load.UnpredictedPeakBytes = bytes }
 }
 
-// peaked is a running run without history whose memory has reached the given peak so far.
 func peaked(run scheduler.Run, bytes int64) scheduler.Run {
 	return with(run, func(r *scheduler.Run) { r.PeakBytes = bytes })
 }
@@ -21,8 +19,6 @@ func start(id string, cores int) []scheduler.Action {
 	return []scheduler.Action{{Kind: scheduler.Start, ID: id, Cores: cores}}
 }
 
-// A run without history starts beside other runs of the same queue when unpredicted_peak_bytes names what to expect
-// of it, and the machine has room for that; without the key it starts only alone, as before.
 var estimateCases = []struct {
 	name  string
 	state scheduler.State

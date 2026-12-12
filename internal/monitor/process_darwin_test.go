@@ -10,8 +10,6 @@ import (
 	"github.com/andreasisaak/heavy/internal/monitor"
 )
 
-// a child started by the test has the test as its parent, its program and a start between the times
-// around its start
 func TestReadProcessNamesParentProgramAndStart(t *testing.T) {
 	before := time.Now()
 	child := exec.Command("/bin/sleep", "5")
@@ -42,8 +40,6 @@ func TestReadProcessOfAMissingProcessIsAnError(t *testing.T) {
 	}
 }
 
-// gate probe 5: the native Claude Code runs as ~/.local/bin/claude, a link to a file named after its version, so
-// the kernel names it 2.1.319; the program of a process is the one it was started as (argv[0])
 func TestReadProcessNamesTheProgramItWasStartedAs(t *testing.T) {
 	link := filepath.Join(t.TempDir(), "claude")
 	if err := os.Symlink("/bin/sleep", link); err != nil {

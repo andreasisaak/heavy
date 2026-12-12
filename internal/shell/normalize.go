@@ -7,7 +7,6 @@ import (
 	"unicode"
 )
 
-// wrappers start the command after them; the set lists their options that take the next word.
 var wrappers = map[string]map[string]bool{
 	"command":    nil,
 	"builtin":    nil,
@@ -22,7 +21,6 @@ var wrappers = map[string]map[string]bool{
 	"caffeinate": nil,
 }
 
-// wrapperPrefixes are words that start the command after them as a pair.
 var wrapperPrefixes = [][2]string{{"ddev", "exec"}}
 
 var shells = map[string]bool{"sh": true, "bash": true, "zsh": true, "dash": true, "ksh": true, "fish": true}
@@ -32,18 +30,14 @@ var (
 	duration              = regexp.MustCompile(`^[0-9]+(\.[0-9]+)?[smhd]?$`)
 )
 
-// IsShell reports whether program names a shell that runs the string of -c.
 func IsShell(program string) bool {
 	return shells[filepath.Base(program)]
 }
 
-// IsAssignment reports whether word assigns an environment variable, such as FULL=1.
 func IsAssignment(word string) bool {
 	return environmentAssignment.MatchString(word)
 }
 
-// Normalize drops environment assignments and wrapper commands, so the first word is the
-// real program: `timeout -s KILL 15m nice -n 5 env A=1 make ci` is `make ci`.
 func Normalize(words []string) []string {
 	index := 0
 	for index < len(words) {
@@ -80,7 +74,6 @@ func Normalize(words []string) []string {
 	return remainder
 }
 
-// wrapperPrefix is the number of words of the wrapper prefix words start with, 0 for none.
 func wrapperPrefix(words []string) int {
 	for _, prefix := range wrapperPrefixes {
 		if len(words) >= len(prefix) && words[0] == prefix[0] && words[1] == prefix[1] {
@@ -90,8 +83,6 @@ func wrapperPrefix(words []string) int {
 	return 0
 }
 
-// afterDuration is the index after the duration of `timeout [-s KILL] 900 cmd`: option
-// values come first, the duration ends them.
 func afterDuration(words []string, index int) int {
 	for index < len(words) {
 		index++
@@ -102,9 +93,6 @@ func afterDuration(words []string, index int) int {
 	return index
 }
 
-// shellStrings are the arguments a program parses again as commands: the string of
-// `sh -c` (none under -n or -o noexec, which only read it), the arguments of eval joined,
-// and the arguments of ssh that hold whitespace.
 func shellStrings(argv []string) []string {
 	program := filepath.Base(argv[0])
 	switch {

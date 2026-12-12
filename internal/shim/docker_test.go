@@ -6,8 +6,6 @@ import (
 	"testing"
 )
 
-// FR-11: -e HEAVY_RUN=<id> -e HEAVY_CPUS=<n> right after the exec or run word of docker, docker container and
-// docker compose, behind the options of docker and compose.
 func TestCarryRunInsertsTheRunAfterExecOrRun(t *testing.T) {
 	cases := []struct {
 		arguments string
@@ -40,7 +38,6 @@ func TestCarryRunInsertsTheRunAfterExecOrRun(t *testing.T) {
 	}
 }
 
-// The arguments the call came with stay as they were: the shim passes a new list on.
 func TestCarryRunKeepsTheArgumentsOfTheCall(t *testing.T) {
 	arguments := make([]string, 4, 8)
 	copy(arguments, []string{"run", "--rm", "alpine", "true"})

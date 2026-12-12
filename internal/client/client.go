@@ -1,5 +1,3 @@
-// Package client is `heavy <command>`: it announces the run to the daemon, waits for its turn, runs the command in
-// a process group of its own, passes its output through, and ends with its exit status (FR-12 … FR-17).
 package client
 
 import (
@@ -15,7 +13,6 @@ import (
 	"github.com/andreasisaak/heavy/internal/protocol"
 )
 
-// Options describe one run.
 type Options struct {
 	Argv      []string
 	Directory string
@@ -25,10 +22,8 @@ type Options struct {
 	Stderr    io.Writer
 }
 
-// killAfter is how long the command has after a forwarded signal before SIGKILL.
 const killAfter = 10 * time.Second
 
-// Run runs the command and returns the exit status for heavy to end with.
 func Run(options Options) int {
 	if _, err := exec.LookPath(options.Argv[0]); err != nil {
 		fmt.Fprintf(options.Stderr, "heavy: found no command %s, so nothing waits in the queue. To see the queue: heavy --status.\n", options.Argv[0])
@@ -49,24 +44,20 @@ func Run(options Options) int {
 	return current.run()
 }
 
-// session is a run between its registration and its end, across reconnects to new daemons.
 type session struct {
-	options  Options
-	register protocol.Register
-	signals  chan os.Signal
-	link     *daemon.Connection
-	messages chan received
-	// adoption is what a new daemon needs to take over the run; nil until the daemon named the run.
-	adoption *protocol.Adoption
-	printed  bool
-	command  *exec.Cmd
-	exited   chan int
-	// restarting is set when the daemon ends the command to start it again: its end then waits for a new start.
+	options    Options
+	register   protocol.Register
+	signals    chan os.Signal
+	link       *daemon.Connection
+	messages   chan received
+	adoption   *protocol.Adoption
+	printed    bool
+	command    *exec.Cmd
+	exited     chan int
 	restarting bool
-	// watch checks the output for red lines; nil when the entry has no red patterns. redLine is the first red line.
-	watch   *watched
-	redLine string
-	redAt   time.Time
+	watch      *watched
+	redLine    string
+	redAt      time.Time
 }
 
 type received struct {
@@ -106,7 +97,6 @@ func (s *session) run() int {
 	}
 }
 
-// connect reaches the daemon and announces the run, again with what the new daemon needs after a lost one.
 func (s *session) connect(startAfter time.Duration) error {
 	options := s.options.Connect
 	options.StartAfter = startAfter
@@ -135,7 +125,6 @@ func read(link *daemon.Connection, messages chan<- received) {
 	}
 }
 
-// handle acts on one message of the daemon; done is true when the run ends with status.
 func (s *session) handle(incoming received) (status int, done bool) {
 	if incoming.err != nil {
 		return s.reconnect()
@@ -177,7 +166,6 @@ func (s *session) waiting(waiting protocol.Waiting) {
 	}
 }
 
-// hits are the red lines of the output; none without red patterns.
 func (s *session) hits() <-chan string {
 	if s.watch == nil {
 		return nil
@@ -185,7 +173,6 @@ func (s *session) hits() <-chan string {
 	return s.watch.hits
 }
 
-// waitAgain tells the daemon the end of a command it ended for a restart; the run waits again for its start.
 func (s *session) waitAgain(exitStatus int) {
 	if err := s.link.Send(protocol.Message{Type: protocol.TypeEnded, Ended: &protocol.Ended{ExitStatus: exitStatus}}); err != nil {
 		fmt.Fprintf(s.options.Stderr, "heavy: telling the daemon the end of the restarted command failed: %v\n", err)

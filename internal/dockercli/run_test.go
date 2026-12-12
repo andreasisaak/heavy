@@ -9,7 +9,7 @@ import (
 	"github.com/andreasisaak/heavy/internal/testkit"
 )
 
-// fake writes a docker program and starts it once, because macOS checks a new executable on its first start.
+// The fake starts once: macOS checks a new executable on its first start.
 func fake(t *testing.T, script string) string {
 	t.Helper()
 	path := testkit.FakeProgram(t, t.TempDir(), "docker", script)

@@ -14,14 +14,12 @@ import (
 	"github.com/andreasisaak/heavy/internal/protocol"
 )
 
-// queueOfFour is a running, a paused and two waiting runs.
 func queueOfFour() []protocol.RunStatus {
 	runs := exampleRuns()[:3]
 	return append(runs, protocol.RunStatus{State: "waiting", ID: "run-e2e", Label: "e2e", Directory: "/Users/example/sites/shopfront-search",
 		Checkout: "/Users/example/sites/shopfront", Since: ago(time.Minute), Position: 2})
 }
 
-// selecting is the dashboard over queueOfFour with the cursor moved down the given number of rows.
 func selecting(t *testing.T, daemon *fakeDaemon, row int) Model {
 	t.Helper()
 	daemon.answers = []fetchAnswer{{status: protocol.Status{Runs: queueOfFour()}}}
@@ -32,20 +30,17 @@ func selecting(t *testing.T, daemon *fakeDaemon, row int) Model {
 	return model
 }
 
-// lastLine is the last line of the view without escape sequences: the status line, or the key row without one.
 func lastLine(t *testing.T, model Model) string {
 	t.Helper()
 	content := plain(t, model.View().Content)
 	return content[strings.LastIndex(content, "\n")+1:]
 }
 
-// acted is what one or more key presses did: the messages sent, and the last line of the view afterwards.
 type acted struct {
 	Sent     []protocol.Message
 	LastLine string
 }
 
-// String shows the messages as their JSON lines, so a failure names the run ids instead of pointers.
 func (a acted) String() string {
 	sent, err := json.Marshal(a.Sent)
 	if err != nil {
@@ -54,7 +49,6 @@ func (a acted) String() string {
 	return fmt.Sprintf("{Sent: %s, LastLine: %q}", sent, a.LastLine)
 }
 
-// pressAll presses the keys in turn and hands the message of each command back to Update.
 func pressAll(t *testing.T, model Model, keys ...tea.KeyPressMsg) Model {
 	t.Helper()
 	for _, key := range keys {
@@ -67,7 +61,6 @@ func pressAll(t *testing.T, model Model, keys ...tea.KeyPressMsg) Model {
 	return model
 }
 
-// plan 6.3: f on the selected waiting run sends forward with its position, and the answer shows under the key row
 func TestForwardSendsThePositionOfTheSelectedWaitingRun(t *testing.T) {
 	daemon := &fakeDaemon{sendLine: "heavy: moved e2e to #1"}
 	model := pressAll(t, selecting(t, daemon, 3), letter('f'))
@@ -95,7 +88,6 @@ func TestForwardOnARunThatDoesNotWaitSaysWhy(t *testing.T) {
 	}
 }
 
-// plan 6.3: p pauses a running run and resumes a paused one
 func TestPauseKeyPausesARunningRunAndResumesAPausedOne(t *testing.T) {
 	cases := []struct {
 		name string

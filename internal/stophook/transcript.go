@@ -11,10 +11,8 @@ import (
 	"os"
 )
 
-// queuedMark starts the context the guard gives a Bash call it queued.
 const queuedMark = "Queued behind heavy"
 
-// guardAttachments are the transcript attachments that carry a hook's context for a tool call.
 var guardAttachments = map[string]bool{"hook_additional_context": true, "hook_success": true}
 
 type entry struct {
@@ -37,7 +35,6 @@ type part struct {
 	Content   json.RawMessage `json:"content"`
 }
 
-// search collects, line by line, the tool calls the guard queued and the call whose result started the task.
 type search struct {
 	started []byte
 	queued  map[string]bool
@@ -45,8 +42,6 @@ type search struct {
 	found   bool
 }
 
-// queuedByGuard reports whether the Bash call that started task got the guard's context, as the session
-// transcript at path records it. The last tool result that names the task wins.
 func queuedByGuard(path, task string) (bool, error) {
 	file, err := os.Open(path)
 	if errors.Is(err, fs.ErrNotExist) {
@@ -74,7 +69,6 @@ func queuedByGuard(path, task string) (bool, error) {
 	}
 }
 
-// read takes one transcript line; only lines with the guard's mark or the task's start are decoded.
 func (s *search) read(line []byte) error {
 	marked, started := bytes.Contains(line, []byte(queuedMark)), bytes.Contains(line, s.started)
 	if !marked && !started {
@@ -113,7 +107,6 @@ func (s *search) readAttachment(raw json.RawMessage) error {
 	return nil
 }
 
-// readMessage takes the tool results of a message whose content is a list of parts.
 func (s *search) readMessage(raw json.RawMessage) error {
 	if len(raw) == 0 {
 		return nil
@@ -145,7 +138,6 @@ func (s *search) readMessage(raw json.RawMessage) error {
 	return nil
 }
 
-// decode reads the JSON object raw into target; what names the value in the error.
 func decode(raw []byte, target any, what string) error {
 	err := json.Unmarshal(raw, target)
 	var typeError *json.UnmarshalTypeError

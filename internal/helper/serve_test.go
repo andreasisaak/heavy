@@ -11,7 +11,6 @@ import (
 	"github.com/andreasisaak/heavy/internal/helper"
 )
 
-// askRaw serves one request line and returns the one answer line without its newline.
 func askRaw(t *testing.T, options helper.Options, request string) string {
 	t.Helper()
 	var out bytes.Buffer
@@ -25,7 +24,6 @@ func askRaw(t *testing.T, options helper.Options, request string) string {
 	return lines[0]
 }
 
-// ask serves one request line and decodes the answer strictly.
 func ask(t *testing.T, options helper.Options, request string) helper.Response {
 	t.Helper()
 	line := askRaw(t, options, request)
@@ -38,7 +36,6 @@ func ask(t *testing.T, options helper.Options, request string) helper.Response {
 	return response
 }
 
-// plan 3.1: a request of an unknown type gets {"error": "unknown request <type>"}
 func TestUnknownRequestIsAnsweredWithAnError(t *testing.T) {
 	line := askRaw(t, helper.Options{Root: t.TempDir(), PageSize: 4096}, `{"type":"reboot"}`)
 
@@ -65,7 +62,6 @@ func TestRequestWithAnUnknownFieldIsAnsweredWithAnError(t *testing.T) {
 	}
 }
 
-// every request gets one answer line in order; the end of the input ends Serve without an error
 func TestServeAnswersEachRequestUntilTheInputEnds(t *testing.T) {
 	root := findFixture(t)
 	var out bytes.Buffer
@@ -90,7 +86,6 @@ func TestRequestLongerThanFourMebibytesEndsServeWithAnError(t *testing.T) {
 	}
 }
 
-// a failed write of an answer ends Serve with the error
 func TestAnswerThatCannotBeWrittenEndsServe(t *testing.T) {
 	err := helper.Serve(helper.Options{Root: t.TempDir(), PageSize: 4096}, strings.NewReader(`{"type":"nap"}`+"\n"), failingWriter{})
 
@@ -103,7 +98,6 @@ type failingWriter struct{}
 
 func (failingWriter) Write([]byte) (int, error) { return 0, errors.New("the pipe is gone") }
 
-// critic 3.1: a request line holds one JSON object and nothing after it
 func TestRequestWithDataAfterTheObjectIsAnsweredWithAnError(t *testing.T) {
 	response := ask(t, helper.Options{Root: t.TempDir(), PageSize: 4096}, `{"type":"sample"} {"type":"find"}`)
 

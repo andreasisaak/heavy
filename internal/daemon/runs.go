@@ -15,8 +15,6 @@ import (
 	"github.com/andreasisaak/heavy/internal/scheduler"
 )
 
-// serveRun keeps the connection of a run's client: it queues the run, then reads the client's answers until the
-// run ends or the client goes away.
 func (s *server) serveRun(connection net.Conn, reader *bufio.Reader, register protocol.Register) {
 	current, err := s.enqueue(connection, register)
 	if err != nil {
@@ -46,7 +44,6 @@ func (s *server) serveRun(connection net.Conn, reader *bufio.Reader, register pr
 	}
 }
 
-// enqueue adds a new run, or takes over a run a client announces again after a daemon ended (FR-17).
 func (s *server) enqueue(connection net.Conn, register protocol.Register) (*run, error) {
 	now := s.clock.Now()
 	current := &run{register: register, status: scheduler.Waiting, arrived: now, order: unixSeconds(now), link: &link{connection: connection}}
@@ -80,7 +77,7 @@ func (s *server) enqueue(connection net.Conn, register protocol.Register) (*run,
 	}
 	s.queue.runs = append(s.queue.runs, current)
 	if current.status == scheduler.Running {
-		s.adoptSlot(current)
+		s.adoptSlotOrRunBeyondTheLimit(current)
 	}
 	s.logger.Info("run queued", "id", current.id, "label", register.Label, "checkout", register.Checkout, "adopted", register.Adopt != nil)
 	s.decideLocked()
@@ -94,7 +91,6 @@ func (s *server) enqueue(connection net.Conn, register protocol.Register) (*run,
 	return current, nil
 }
 
-// adoptable checks what a client says of a run it announces again.
 func adoptable(adopt protocol.Adoption) error {
 	switch adopt.State {
 	case "waiting":
@@ -116,8 +112,6 @@ func (s *server) started(current *run, processGroup int) {
 	s.logger.Info("run runs", "id", current.id, "process_group", processGroup)
 }
 
-// ended records the end of a run's command and lets the next run start; it reports whether the run goes on, as a
-// restarted run waits again.
 func (s *server) ended(current *run, end protocol.Ended) bool {
 	exitStatus := end.ExitStatus
 	s.state.Lock()
@@ -146,8 +140,6 @@ func (s *server) ended(current *run, end protocol.Ended) bool {
 	return false
 }
 
-// dropped ends a run whose client went away: its process group, its VM processes and its co-started containers get
-// SIGTERM, then SIGKILL (FR-16).
 func (s *server) dropped(current *run, cause error) {
 	s.state.Lock()
 	closing, active, group := s.closing, current.status != scheduler.Waiting, current.processGroup
@@ -197,7 +189,6 @@ func unixSeconds(at time.Time) float64 {
 	return float64(at.UnixNano()) / float64(time.Second)
 }
 
-// pausedFor is how long a run has been paused in all, a pause still going on included.
 func pausedFor(current *run, now time.Time) time.Duration {
 	if current.status == scheduler.Paused {
 		return current.pausedTotal + now.Sub(current.pausedAt)

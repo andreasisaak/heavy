@@ -25,7 +25,6 @@ const (
 
 var now = time.Unix(1_800_000_000, 0)
 
-// fixture is one session: its transcript, the state directory and how often the hook asked for the queue.
 type fixture struct {
 	directory  string
 	transcript string
@@ -33,7 +32,6 @@ type fixture struct {
 	queueCalls int
 }
 
-// newFixture writes a session transcript with a call the guard queued and a dev server it did not touch.
 func newFixture(t *testing.T) *fixture {
 	t.Helper()
 	directory := t.TempDir()
@@ -57,7 +55,6 @@ func writeFile(t *testing.T, path, content string) {
 	}
 }
 
-// own is a run of the session that started 5 minutes before now; a waiting one waits at position 2.
 func own(state string) protocol.RunStatus {
 	run := protocol.RunStatus{State: state, PID: 7, Since: now.Unix() - 300, Directory: "/work/app", Command: "make ci", Session: session}
 	if state == "waiting" {
@@ -66,7 +63,6 @@ func own(state string) protocol.RunStatus {
 	return run
 }
 
-// input is the hook input of a TaskStop call that names the task in field.
 func (f *fixture) input(t *testing.T, field, task string) string {
 	t.Helper()
 	encoded, err := json.Marshal(map[string]any{
@@ -79,7 +75,6 @@ func (f *fixture) input(t *testing.T, field, task string) string {
 	return string(encoded)
 }
 
-// stop runs the hook at the given time with the given input against a queue that answers queue.
 func (f *fixture) stop(t *testing.T, input string, queue []protocol.RunStatus, at time.Time) string {
 	t.Helper()
 	return f.stopWith(t, input, func() ([]protocol.RunStatus, error) { return queue, nil }, at)
@@ -102,7 +97,6 @@ func (f *fixture) stopWith(t *testing.T, input string, queue func() ([]protocol.
 	return stdout.String()
 }
 
-// denial is the hook answer that denies the stop with reason, as Claude Code reads it.
 func denial(t *testing.T, reason string) string {
 	t.Helper()
 	var quoted bytes.Buffer

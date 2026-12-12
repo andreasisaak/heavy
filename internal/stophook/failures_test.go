@@ -12,7 +12,6 @@ import (
 	"github.com/andreasisaak/heavy/internal/stophook"
 )
 
-// design G15: a queue the hook cannot read denies the stop with the error, and only the queue call fails
 func TestStopWhileTheQueueCannotBeReadIsDeniedWithTheError(t *testing.T) {
 	f := newFixture(t)
 	failing := func() ([]protocol.RunStatus, error) {
@@ -27,7 +26,6 @@ func TestStopWhileTheQueueCannotBeReadIsDeniedWithTheError(t *testing.T) {
 	}
 }
 
-// design G15: a transcript the hook cannot read or parse denies the stop with the place and the problem
 func TestStopWithAnUnreadableTranscriptIsDeniedWithTheProblem(t *testing.T) {
 	queuedLine := `{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"toolu_ci","content":"with ID: ` + queuedTask + `."}]}}`
 	cases := []struct {
@@ -76,7 +74,6 @@ func TestStopWithAnUnreadableTranscriptIsDeniedWithTheProblem(t *testing.T) {
 	}
 }
 
-// design G15: a stop marker the hook cannot create, read, parse, remove or write denies the stop with the problem
 func TestStopWithABrokenStopMarkerIsDeniedWithTheProblem(t *testing.T) {
 	cases := []struct {
 		name    string
@@ -128,7 +125,6 @@ func TestStopWithABrokenStopMarkerIsDeniedWithTheProblem(t *testing.T) {
 	}
 }
 
-// design G15: hook input the hook cannot use denies the stop with what is wrong
 func TestStopWithBrokenHookInputIsDenied(t *testing.T) {
 	cases := []struct{ name, input, reason string }{
 		{"no JSON", "{", "heavy: reading the hook input: unexpected end of JSON input"},
@@ -153,7 +149,6 @@ type failingWriter struct{}
 
 func (failingWriter) Write([]byte) (int, error) { return 0, errors.New("example write failure") }
 
-// an answer the hook cannot write is its error
 func TestDenialThatCannotBeWrittenIsTheError(t *testing.T) {
 	f := newFixture(t)
 	deps := stophook.Dependencies{
@@ -176,8 +171,6 @@ func mkdir(t *testing.T, path string, mode os.FileMode) {
 	}
 }
 
-// readOnly takes the write permission of directory for the test and gives it back afterwards, so the state
-// directory can be removed.
 func readOnly(t *testing.T, directory string) {
 	t.Helper()
 	if err := os.Chmod(directory, 0o500); err != nil {

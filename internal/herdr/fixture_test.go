@@ -15,13 +15,10 @@ import (
 	"github.com/andreasisaak/heavy/internal/testkit"
 )
 
-// now is the clock of the cases in seconds, NOW of herdr/test_heavy_queue.py.
 const now = 1_800_000_000
 
-// agentList is the call that reads the agents.
 var agentList = []string{"agent", "list"}
 
-// agent is one entry of `herdr agent list` as herdr 0.9.1 prints it, with the fields the plugin reads.
 type agent struct {
 	PaneID string            `json:"pane_id"`
 	Agent  string            `json:"agent"`
@@ -33,8 +30,6 @@ func agentOf(pane, cwd string, tokens map[string]string) agent {
 	return agent{PaneID: pane, Agent: "claude", Cwd: cwd, Tokens: tokens}
 }
 
-// fakeHerdr is a herdr that answers `agent list` with its agents, records every call as one line of arguments
-// separated by the unit separator, and fails the calls whose first two arguments are failing.
 type fakeHerdr struct {
 	path  string
 	calls string
@@ -50,7 +45,6 @@ func newHerdr(t *testing.T, agents []agent, failing string) fakeHerdr {
 	return newHerdrPrinting(t, directory, string(listing), failing)
 }
 
-// newHerdrPrinting is a fake herdr whose `agent list` prints listing as it is.
 func newHerdrPrinting(t *testing.T, directory, listing, failing string) fakeHerdr {
 	t.Helper()
 	listingFile := filepath.Join(directory, "agents.json")
@@ -66,7 +60,6 @@ esac`
 	return fakeHerdr{path: testkit.FakeProgram(t, directory, "herdr", script), calls: calls}
 }
 
-// recorded are the calls of the fake, each as its arguments.
 func (f fakeHerdr) recorded(t *testing.T) [][]string {
 	t.Helper()
 	data, err := os.ReadFile(f.calls)
@@ -83,12 +76,10 @@ func (f fakeHerdr) recorded(t *testing.T) [][]string {
 	return calls
 }
 
-// report is the call that reports the tokens of pane, with the source of the plugin.
 func report(pane string, arguments ...string) []string {
 	return append([]string{"pane", "report-metadata", pane, "--source", "heavy-queue"}, arguments...)
 }
 
-// record is a run as the daemon lists it, arrived or started secondsAgo, with the fields 0.6 printed.
 func record(state string, secondsAgo int64, directory, label string) protocol.RunStatus {
 	since := now - secondsAgo
 	return protocol.RunStatus{
@@ -110,7 +101,6 @@ func waiting(position int, secondsAgo int64, directory, label string) protocol.R
 	return run
 }
 
-// finished is a run that ended secondsAgo after lasting lasted seconds; the daemon keeps it for 30 s.
 func finished(secondsAgo, lasted int64, directory, label string, exitStatus int) protocol.RunStatus {
 	run := record("finished", secondsAgo+lasted, directory, label)
 	run.Ended, run.ExitStatus = now-secondsAgo, exitStatus
@@ -123,7 +113,6 @@ func inPane(run protocol.RunStatus, pane string) protocol.RunStatus {
 	return run
 }
 
-// checkouts creates a git repository for each name in a temporary directory and returns the directory.
 func checkouts(t *testing.T, names ...string) string {
 	t.Helper()
 	root := t.TempDir()

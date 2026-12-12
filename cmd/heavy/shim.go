@@ -8,9 +8,6 @@ import (
 	"github.com/andreasisaak/heavy/internal/shim"
 )
 
-// runShim is heavy started under the name of a program it shims (internal/shim): it replaces this process with the
-// real program or with `heavy --directory <dir> <program> …` and returns only when it cannot. The shim writes
-// nothing to standard output; that belongs to the program.
 func runShim(program string, arguments []string, _, stderr io.Writer) int {
 	if !shim.IsProgram(program) {
 		fmt.Fprintf(stderr, "heavy: started as %s, which is no program heavy shims. %s\n", program, usage)

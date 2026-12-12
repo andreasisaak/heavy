@@ -6,7 +6,6 @@ import (
 	"time"
 )
 
-// design G13: the dashboard's sparkline takes the lowest value of each step, oldest first, and skips empty steps
 func TestLowsAreTheLowestValueOfEachStep(t *testing.T) {
 	now := time.Date(2026, 11, 8, 14, 0, 0, 0, time.UTC)
 	var series Series

@@ -9,7 +9,6 @@ import (
 	"github.com/andreasisaak/heavy/internal/protocol"
 )
 
-// hooks/test_heavy_stop.py: the first stop of a waiting heavy run is denied with its cost
 func TestFirstStopOfAWaitingHeavyRunIsDeniedWithItsCost(t *testing.T) {
 	f := newFixture(t)
 
@@ -19,7 +18,6 @@ func TestFirstStopOfAWaitingHeavyRunIsDeniedWithItsCost(t *testing.T) {
 		"Stopping it gives up its place in the queue, and a new start waits at the end. "+advice))
 }
 
-// hooks/test_heavy_stop.py: the first stop of a running heavy run names the lost work; KillShell names it shell_id
 func TestFirstStopOfARunningHeavyRunNamesTheLostWork(t *testing.T) {
 	f := newFixture(t)
 
@@ -29,7 +27,6 @@ func TestFirstStopOfARunningHeavyRunNamesTheLostWork(t *testing.T) {
 		"Stopping it throws away the minutes it has run and makes room for the next run. "+advice))
 }
 
-// hooks/test_heavy_stop.py: the second stop within ten minutes passes, and the third meets the bump again
 func TestSecondStopWithinTenMinutesPassesAndTheThirdMeetsTheBumpAgain(t *testing.T) {
 	f := newFixture(t)
 	queue := []protocol.RunStatus{own("waiting")}
@@ -44,7 +41,6 @@ func TestSecondStopWithinTenMinutesPassesAndTheThirdMeetsTheBumpAgain(t *testing
 	expect(t, "third stop", got[1], want[1])
 }
 
-// hooks/test_heavy_stop.py: a stop repeated after ten minutes meets the bump again
 func TestStopRepeatedAfterTenMinutesMeetsTheBumpAgain(t *testing.T) {
 	f := newFixture(t)
 	queue := []protocol.RunStatus{own("waiting")}
@@ -57,8 +53,6 @@ func TestStopRepeatedAfterTenMinutesMeetsTheBumpAgain(t *testing.T) {
 		"Stopping it gives up its place in the queue, and a new start waits at the end. "+advice))
 }
 
-// hooks/test_heavy_stop.py: the stop passes for other tasks and ended runs; the queue is asked only for a task the
-// guard queued
 func TestStopPassesForOtherTasksAndEndedRuns(t *testing.T) {
 	foreign := own("running")
 	foreign.Session = "4403ca6f-other"
@@ -72,7 +66,6 @@ func TestStopPassesForOtherTasksAndEndedRuns(t *testing.T) {
 		{"queued task whose run ended", queuedTask, nil, 1},
 		{"task missing from the transcript", "bunknown1", []protocol.RunStatus{own("running")}, 0},
 		{"queued task whose run finished", queuedTask, []protocol.RunStatus{{State: "finished", Command: "make ci", Session: session}}, 1},
-		// hooks/test_heavy_stop.py: the stop while only another session runs in the checkout passes
 		{"only another session runs", queuedTask, []protocol.RunStatus{foreign}, 1},
 	}
 	for _, current := range cases {
@@ -89,7 +82,6 @@ func TestStopPassesForOtherTasksAndEndedRuns(t *testing.T) {
 	}
 }
 
-// hooks/test_heavy_stop.py: the stop without a transcript fails with its path; Go denies with the path (design G15)
 func TestStopWithoutATranscriptIsDeniedWithItsPath(t *testing.T) {
 	f := newFixture(t)
 	f.transcript = filepath.Join(f.directory, "missing.jsonl")
@@ -99,7 +91,6 @@ func TestStopWithoutATranscriptIsDeniedWithItsPath(t *testing.T) {
 	expect(t, "stop", got, denial(t, "heavy: found no transcript at "+f.transcript))
 }
 
-// plan 4.2: a task id that is no plain id never becomes a file name
 func TestStopOfATaskIdThatIsNoPlainIdIsDenied(t *testing.T) {
 	f := newFixture(t)
 
@@ -111,7 +102,6 @@ func TestStopOfATaskIdThatIsNoPlainIdIsDenied(t *testing.T) {
 	}
 }
 
-// a TaskStop without task_id and shell_id is denied with what it got
 func TestStopWithoutATaskIdIsDenied(t *testing.T) {
 	f := newFixture(t)
 
@@ -120,7 +110,6 @@ func TestStopWithoutATaskIdIsDenied(t *testing.T) {
 	expect(t, "stop", got, denial(t, `heavy: expected task_id or shell_id in the input of TaskStop, got {"name":"bq7heavy1"}`))
 }
 
-// a paused run has run its minutes like a running one
 func TestFirstStopOfAPausedHeavyRunNamesTheLostWork(t *testing.T) {
 	f := newFixture(t)
 
@@ -130,8 +119,6 @@ func TestFirstStopOfAPausedHeavyRunNamesTheLostWork(t *testing.T) {
 		"Stopping it throws away the minutes it has run and makes room for the next run. "+advice))
 }
 
-// hooks/heavy_queue.py: a command longer than 60 characters is cut after 59 code points; the answer keeps & and
-// non-ASCII characters as they are, like json.dumps(…, ensure_ascii=False)
 func TestLongCommandIsCutToSixtyCharactersInTheDenial(t *testing.T) {
 	f := newFixture(t)
 	run := own("running")

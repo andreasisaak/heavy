@@ -6,8 +6,6 @@ import (
 	"sort"
 )
 
-// Recent returns the last count records, newest first, reading the newest day files only as far as needed; the
-// dashboard asks for them every 2 s (design G13).
 func Recent(directory string, count int) ([]Record, error) {
 	paths, err := filepath.Glob(filepath.Join(directory, "*.jsonl"))
 	if err != nil {

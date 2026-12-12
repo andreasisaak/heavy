@@ -8,8 +8,6 @@ import (
 	"github.com/andreasisaak/heavy/internal/testkit"
 )
 
-// heavy-37 2026-11-08: build.sh runs the hook of an existing binary as its child, so the hook takes the PID of
-// Claude Code from HEAVY_CLAUDE_PID, which build.sh sets to its own parent, and not from its parent
 func TestSessionStartHookRegistersUnderTheClaudePIDThatBuildShNames(t *testing.T) {
 	world := newHerdrWorld(t, "{}", "HEAVY_CLAUDE_PID=4242")
 	cwd := t.TempDir()

@@ -7,15 +7,10 @@ import (
 	"github.com/andreasisaak/heavy/internal/protocol"
 )
 
-// recentResults is how many results of the history the dashboard shows.
 const recentResults = 5
 
-// foreignFresh is how old the last look at the containers may be for the dashboard: two looks, since samples come
-// a little later than every 2 s and a look takes up to a second, so the next one can start 12 s after the last.
 const foreignFresh = 2 * foreignEvery
 
-// machineStatus is the machine as the dashboard shows it; nil before the first sample. The containers outside the
-// runs come from the last look, if it is at most 20 s old. The caller holds state.
 func (s *server) machineStatus(now time.Time, recent []history.Record) *protocol.Machine {
 	measurements := s.machine.Measurements(s.load)
 	if measurements.Cores < 1 {

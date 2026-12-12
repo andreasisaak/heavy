@@ -11,7 +11,6 @@ import (
 	"github.com/andreasisaak/heavy/internal/protocol"
 )
 
-// exampleNow is the clock of every case: 20:41:30 in a zone one hour east of UTC.
 var exampleNow = time.Date(2026, 11, 8, 20, 41, 30, 0, time.FixedZone("CET", 3600))
 
 func ago(duration time.Duration) int64 {
@@ -22,8 +21,6 @@ func gibibytes(amount float64) int64 {
 	return int64(amount * float64(gibibyte))
 }
 
-// fakeDaemon answers the fetches with its statuses in turn, the last one again and again, and records what the
-// dashboard sends.
 type fakeDaemon struct {
 	answers  []fetchAnswer
 	fetches  int
@@ -48,7 +45,6 @@ func (f *fakeDaemon) send(message protocol.Message) (string, error) {
 	return f.sendLine, f.sendErr
 }
 
-// started is the dashboard at width 80 after its first fetch.
 func started(t *testing.T, daemon *fakeDaemon) Model {
 	t.Helper()
 	model := New(Options{Host: "Mac", Fetch: daemon.fetch, Send: daemon.send, Now: func() time.Time { return exampleNow }, Estimate: func() int64 { return 0 }})
@@ -56,7 +52,6 @@ func started(t *testing.T, daemon *fakeDaemon) Model {
 	return step(t, model, run(t, model.Init(), "Init"))
 }
 
-// step hands the message to Update and returns the next model; its command is dropped.
 func step(t *testing.T, model Model, message tea.Msg) Model {
 	t.Helper()
 	next, _ := model.Update(message)
@@ -67,7 +62,6 @@ func step(t *testing.T, model Model, message tea.Msg) Model {
 	return updated
 }
 
-// press hands a key press to Update and returns the next model and the message of its command, nil without one.
 func press(t *testing.T, model Model, key tea.KeyPressMsg) (Model, tea.Msg) {
 	t.Helper()
 	next, command := model.Update(key)
@@ -99,8 +93,7 @@ var (
 	keyCtrlC = tea.KeyPressMsg{Code: 'c', Mod: tea.ModCtrl}
 )
 
-// plain is the content of the view as a terminal without colours shows it: lipgloss v2 styles always carry their
-// escape sequences, and the colour profile of the output strips them (NoTTY drops every sequence).
+// lipgloss v2 styles always carry escape sequences; the colour profile strips them.
 func plain(t *testing.T, content string) string {
 	t.Helper()
 	var text bytes.Buffer
@@ -111,7 +104,6 @@ func plain(t *testing.T, content string) string {
 	return text.String()
 }
 
-// exampleRuns are a running, a paused and a waiting run, and a finished one the dashboard leaves out.
 func exampleRuns() []protocol.RunStatus {
 	return []protocol.RunStatus{
 		{State: "running", ID: "run-ci", Label: "ci", Directory: "/Users/example/sites/shopfront-csv-export", Checkout: "/Users/example/sites/shopfront",
@@ -125,7 +117,6 @@ func exampleRuns() []protocol.RunStatus {
 	}
 }
 
-// exampleMachine is the machine with a series of ten values, two foreign containers and two results.
 func exampleMachine() *protocol.Machine {
 	return &protocol.Machine{
 		Cores: 18, VMMeasured: true, VMAvailableBytes: gibibytes(1.7), SwapOutBytesPer2s: 83 * mebibyte, Load1: 6.8, HostFreePercent: 8,

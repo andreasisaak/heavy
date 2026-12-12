@@ -10,11 +10,8 @@ import (
 	"time"
 )
 
-// repeatWindow is how long after a denied stop the same stop passes.
 const repeatWindow = 600 * time.Second
 
-// repeatedStop reports whether the stop of task repeats one denied at most 10 minutes ago, and then removes the
-// marker of that denial; otherwise it writes the marker of this stop, the Unix time, to stops/<task>.
 func repeatedStop(stops, task string, now time.Time) (bool, error) {
 	if err := os.MkdirAll(stops, 0o700); err != nil {
 		return false, fmt.Errorf("heavy: creating the stop markers directory: %w", err)

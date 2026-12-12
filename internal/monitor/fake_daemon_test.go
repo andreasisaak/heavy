@@ -11,12 +11,8 @@ import (
 	"github.com/andreasisaak/heavy/internal/protocol"
 )
 
-// patience bounds every wait of a test for the monitor.
 const patience = 5 * time.Second
 
-// fakeDaemon listens on $STATE/daemon.sock like the daemon: it takes the hello of each connection, answers with
-// its own, reads the first message and hands the connection to the test. A hello that refuses the connection
-// ends it at once, as the daemon does.
 type fakeDaemon struct {
 	listener net.Listener
 	hello    protocol.Hello
@@ -25,7 +21,6 @@ type fakeDaemon struct {
 	open     []net.Conn
 }
 
-// fakeLink is one connection of the monitor to the fake daemon, with the first message it sent.
 type fakeLink struct {
 	connection net.Conn
 	first      protocol.Message
@@ -37,7 +32,6 @@ func startFakeDaemon(t *testing.T, state string) *fakeDaemon {
 	return startFakeDaemonWith(t, state, protocol.Hello{Protocol: protocol.Version})
 }
 
-// startFakeDaemonWith starts a fake daemon that answers every hello with the given one.
 func startFakeDaemonWith(t *testing.T, state string, hello protocol.Hello) *fakeDaemon {
 	t.Helper()
 	listener, err := net.Listen("unix", filepath.Join(state, "daemon.sock"))
@@ -74,7 +68,6 @@ func (f *fakeDaemon) serve() {
 	}
 }
 
-// close ends the fake daemon: no more connections, and the open ones end.
 func (f *fakeDaemon) close() {
 	f.listener.Close()
 	f.mutex.Lock()
@@ -84,14 +77,12 @@ func (f *fakeDaemon) close() {
 	}
 }
 
-// connections is the number of connections the fake daemon took.
 func (f *fakeDaemon) connections() int {
 	f.mutex.Lock()
 	defer f.mutex.Unlock()
 	return len(f.open)
 }
 
-// next waits for the next connection of the monitor and returns it with its first message.
 func (f *fakeDaemon) next(t *testing.T) *fakeLink {
 	t.Helper()
 	select {
@@ -106,7 +97,6 @@ func (f *fakeDaemon) next(t *testing.T) *fakeLink {
 	}
 }
 
-// subscribed waits for the next subscription, checks it asks for want and answers that it holds.
 func (f *fakeDaemon) subscribed(t *testing.T, want protocol.Subscribe) *fakeLink {
 	t.Helper()
 	link := f.next(t)

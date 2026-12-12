@@ -11,7 +11,6 @@ import (
 	"github.com/andreasisaak/heavy/internal/lists"
 )
 
-// writeJSON writes content as compact JSON to name in directory and returns the path.
 func writeJSON(t *testing.T, directory, name string, content any) string {
 	t.Helper()
 	data, err := json.Marshal(content)
@@ -32,7 +31,6 @@ func writeFile(t *testing.T, directory, name, content string) string {
 
 type object = map[string]any
 
-// test_heavy_lists.py:31
 func TestProjectListSplitsItsCommands(t *testing.T) {
 	path := writeJSON(t, t.TempDir(), ".heavy.json", object{"commands": []string{"make ci", "npm run test", "pytest"}})
 
@@ -44,7 +42,6 @@ func TestProjectListSplitsItsCommands(t *testing.T) {
 	}
 }
 
-// test_heavy_lists.py:38
 func TestEntryObjectCarriesItsExceptions(t *testing.T) {
 	path := writeJSON(t, t.TempDir(), ".heavy.json", object{"commands": []any{
 		"make ci",
@@ -64,7 +61,6 @@ func TestEntryObjectCarriesItsExceptions(t *testing.T) {
 	}
 }
 
-// test_heavy_lists.py:59
 func TestProgramOfAnEntryIsKeptAsItsFileName(t *testing.T) {
 	path := writeJSON(t, t.TempDir(), ".heavy.json", object{"commands": []string{"tools/ci/infra-test.sh --full", "./bin/e2e"}})
 

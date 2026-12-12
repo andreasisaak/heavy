@@ -60,7 +60,6 @@ func npm(arguments []string) []target {
 	return nil
 }
 
-// packageRunner is npx, pnpx and bunx: they start the command after their options.
 func packageRunner(arguments []string) []target {
 	return []target{{command: SkipOptions(arguments, packageRunnerValues)}}
 }
@@ -104,7 +103,6 @@ func bun(arguments []string) []target {
 	return scriptOrCommand("bun", command, rest)
 }
 
-// scriptOrCommand is a word a package manager runs as a script of that name, or else as a program.
 func scriptOrCommand(launcher, command string, rest []string) []target {
 	return []target{
 		{script: &packageScript{launcher: launcher, name: command, arguments: rest}},

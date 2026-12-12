@@ -6,8 +6,6 @@ import (
 	"github.com/andreasisaak/heavy/internal/shell"
 )
 
-// test_heavy_guard.py:332; 0.6 found no place for heavy (ScanError, `$( )`, backticks), Go finds the same commands
-// outside the top-level list.
 func TestHeavyCommandTheScannerCannotPlaceRunsWholeThroughHeavy(t *testing.T) {
 	_, worktree := listed(t)
 	for _, command := range []string{
@@ -25,7 +23,6 @@ func TestHeavyCommandTheScannerCannotPlaceRunsWholeThroughHeavy(t *testing.T) {
 	}
 }
 
-// test_heavy_guard.py:367
 func TestWholeCommandNamesTheProjectWhenCdMovesAway(t *testing.T) {
 	_, worktree := listed(t)
 	command := "cd " + worktree + " && echo $(make ci)"
@@ -35,14 +32,10 @@ func TestWholeCommandNamesTheProjectWhenCdMovesAway(t *testing.T) {
 	check(t, "updated input", got, rewritten(queued(fakeHeavy+" --directory "+worktree+" "+wholeShell+" "+shell.Quote(command))))
 }
 
-// queuedLines is a call of several lines or with a comment in { … }: the brace closes on a line of its own, since
-// a `; }` behind a comment or the end of a heredoc would be part of them.
 func queuedLines(command string) string {
 	return "{ " + command + "\n}; exit_status=$?; echo \"heavy $exit_status\"; exit $exit_status"
 }
 
-// A call of several lines, with a comment or with a heredoc gets heavy right in front of its heavy command, like a
-// call on one line: the work before it runs at once in the same shell, and only the heavy command waits.
 func TestHeavyGoesInFrontOfTheHeavyCommandOfACallOfSeveralLines(t *testing.T) {
 	_, worktree := listed(t)
 	for _, current := range []struct{ command, rewritten string }{
@@ -61,8 +54,6 @@ func TestHeavyGoesInFrontOfTheHeavyCommandOfACallOfSeveralLines(t *testing.T) {
 	}
 }
 
-// Several heavy commands behind other work queue each on their own: the other work runs at once, which a call
-// through heavy as a whole would keep waiting.
 func TestSeveralHeavyCommandsBehindOtherWorkQueueEachOnTheirOwn(t *testing.T) {
 	_, worktree := listed(t)
 	for _, current := range []struct{ command, rewritten string }{
@@ -86,7 +77,6 @@ func mixedReason(targets, others string) string {
 		"Run the other work in a Bash call of its own first, then " + targets + " in a separate call."
 }
 
-// test_heavy_guard.py:832
 func TestHeavyRunMixedWithOtherWorkItCannotSeparateIsDeniedWithHowToSplit(t *testing.T) {
 	_, worktree := listed(t)
 	for _, current := range []struct{ command, targets, others string }{
@@ -99,7 +89,6 @@ func TestHeavyRunMixedWithOtherWorkItCannotSeparateIsDeniedWithHowToSplit(t *tes
 	}
 }
 
-// test_heavy_guard.py:852
 func TestWorkAfterTheHeavyCommandsRunsWithThemInOneHold(t *testing.T) {
 	_, worktree := listed(t)
 	for _, command := range []string{"(make ci && make test && make lint) 2>&1 | tee /tmp/ci.log", "make ci && make test && git status"} {
@@ -111,7 +100,6 @@ func TestWorkAfterTheHeavyCommandsRunsWithThemInOneHold(t *testing.T) {
 	}
 }
 
-// test_heavy_guard.py:859
 func TestSeveralHeavyCommandsRunInOneHoldOfTheLock(t *testing.T) {
 	_, worktree := listed(t)
 	command := "cd " + worktree + " && make ci && make test 2>&1 | tee /tmp/test.log"

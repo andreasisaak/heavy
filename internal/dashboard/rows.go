@@ -10,12 +10,8 @@ import (
 	"github.com/andreasisaak/heavy/internal/statusview"
 )
 
-// symbols mark the state of a run (design G13).
 var symbols = map[string]string{"running": "▶", "paused": "⏸", "waiting": "⧗"}
 
-// runRows are one row per open run: the cursor ›, the symbol, the minutes, #n for a waiting run, the label, the
-// directory of the run, its memory and its cores, why it is paused or what keeps it waiting. Without open runs the rows say so, unless the
-// daemon has not answered.
 func (m Model) runRows() []string {
 	open := m.open()
 	if len(open) == 0 {
@@ -54,8 +50,6 @@ func position(run protocol.RunStatus) string {
 	return fmt.Sprintf("#%d", run.Position)
 }
 
-// memory is the resident memory of a running or paused run, the expected peak of a waiting one. A run without
-// history shows the estimate heavy plans it with, also while it runs, and ~? while it waits without one.
 func memory(run protocol.RunStatus, estimate int64) string {
 	unknown := run.PredictedBytes == 0
 	switch {
@@ -71,7 +65,6 @@ func memory(run protocol.RunStatus, estimate int64) string {
 	return "~" + size(run.PredictedBytes) + " expected"
 }
 
-// detail is the cores of a running run and the reason of a paused one, such as paused: memory.
 func detail(run protocol.RunStatus) string {
 	switch run.State {
 	case "running":
@@ -84,14 +77,11 @@ func detail(run protocol.RunStatus) string {
 	return ""
 }
 
-// cell is one column of a row, aligned left or right.
 type cell struct {
 	text  string
 	right bool
 }
 
-// align pads the cells of each column to the widest, two spaces apart, and leaves out columns empty in every row
-// and the empty cells at the end of a row, so no row ends in spaces.
 func align(rows [][]cell) []string {
 	widths := make([]int, len(rows[0]))
 	for _, row := range rows {

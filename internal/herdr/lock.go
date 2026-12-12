@@ -8,7 +8,6 @@ import (
 	"golang.org/x/sys/unix"
 )
 
-// lock takes the lock of the file at path, waiting while another process holds it, and returns its release.
 func lock(path string) (unlock func(), err error) {
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		return nil, fmt.Errorf("heavy: creating the folder of the lock %s: %w", path, err)

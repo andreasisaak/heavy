@@ -11,7 +11,6 @@ import (
 
 const localContainer = "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
 
-// localFiles are a box with 87.5 GiB available and a run r1 with one process in a container and one outside.
 func localFiles() map[string]string {
 	files := boxFiles()
 	files["self/cgroup"] = "0::/user.slice/user-1000.slice/session-3.scope\n"

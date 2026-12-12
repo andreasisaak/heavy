@@ -7,8 +7,6 @@ import (
 	"github.com/andreasisaak/heavy/internal/scheduler"
 )
 
-// V2 (2026-11-08): a run beside which nothing is active always starts with all cores; waiting would free nothing,
-// since heavy itself runs nothing (the Mac swapped 83 MiB per 2 s with OrbStack awake)
 func TestALoneRunStartsWhateverTheMachineLooksLike(t *testing.T) {
 	alone := scheduler.State{Runs: []scheduler.Run{waiting("A", "c1", 1, 0)}}
 	for name, m := range map[string]scheduler.Measurements{
@@ -34,7 +32,6 @@ func TestALoneRunStartsWhateverTheMachineLooksLike(t *testing.T) {
 	}
 }
 
-// V2: the conditions still hold back a second run
 func TestASecondRunStillWaitsForSwapToCalmDown(t *testing.T) {
 	state := scheduler.State{Runs: []scheduler.Run{running("A", "c1", 1, 60), waiting("B", "c2", 2, gibibyte)}}
 

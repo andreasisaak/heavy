@@ -9,8 +9,6 @@ import (
 	"github.com/andreasisaak/heavy/internal/protocol"
 )
 
-// answerStatus sends the queue; with Detail also the machine for the dashboard, and the daemon then looks at the
-// containers outside the runs every 10 s while the dashboard keeps asking (design G13).
 func (s *server) answerStatus(connection net.Conn, request protocol.Status, client protocol.Identity) {
 	var recent []history.Record
 	if request.Detail {
@@ -21,7 +19,8 @@ func (s *server) answerStatus(connection net.Conn, request protocol.Status, clie
 	}
 	s.state.Lock()
 	now := s.clock.Now()
-	status := protocol.Status{Runs: s.queue.snapshot(now), VM: s.machine.VMStatus(), Monitors: s.monitoredSessions()}
+	vmNotMeasured, _ := s.machine.VMStatus()
+	status := protocol.Status{Runs: s.queue.snapshot(now), VM: vmNotMeasured, Monitors: s.monitoredSessions()}
 	if client.Since(protocol.WaitsSince) {
 		s.nameHoldsLocked(status.Runs)
 	}
@@ -33,7 +32,6 @@ func (s *server) answerStatus(connection net.Conn, request protocol.Status, clie
 	send(s, connection, protocol.Message{Type: protocol.TypeStatus, Status: &status})
 }
 
-// answerForward moves the run waiting at the position one place ahead, between the two runs before it, as 0.6 did.
 func (s *server) answerForward(connection net.Conn, position int) {
 	line, err := s.forward(position)
 	if err != nil {

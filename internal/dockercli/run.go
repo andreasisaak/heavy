@@ -1,4 +1,3 @@
-// Package dockercli runs short calls of the docker program within a deadline: docker hangs while OrbStack sleeps.
 package dockercli
 
 import (
@@ -10,8 +9,7 @@ import (
 	"time"
 )
 
-// Run runs docker with the arguments and input, ends it after the timeout, and returns its stdout; the error names
-// the exit and stderr.
+// docker hangs while OrbStack sleeps, so every call ends at the deadline.
 func Run(program string, timeout time.Duration, input string, arguments ...string) (string, error) {
 	deadline, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()

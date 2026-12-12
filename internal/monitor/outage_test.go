@@ -9,7 +9,6 @@ import (
 	"github.com/andreasisaak/heavy/internal/protocol"
 )
 
-// stepClock is a clock that moves only when the test advances it.
 type stepClock struct {
 	mutex sync.Mutex
 	now   time.Time
@@ -27,7 +26,6 @@ func (c *stepClock) advance(length time.Duration) {
 	c.now = c.now.Add(length)
 }
 
-// waitForPart waits until the output holds part.
 func (o *output) waitForPart(t *testing.T, name, part string) {
 	t.Helper()
 	deadline := time.Now().Add(patience)
@@ -39,8 +37,6 @@ func (o *output) waitForPart(t *testing.T, name, part string) {
 	}
 }
 
-// user 2026-11-09: the session hears when the daemon stays away for a minute and when it answers again; a short
-// loss, such as a handover to a newer heavy, stays on stderr
 func TestMonitorTellsTheSessionWhenTheDaemonStaysAwayAndWhenItAnswersAgain(t *testing.T) {
 	fixture := newFixture(t)
 	fixture.register(t, claudePID, "s-1", "/w/app")

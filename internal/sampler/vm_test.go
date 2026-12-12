@@ -13,7 +13,6 @@ import (
 
 var fixtureSample = helper.Sample{MemAvailableBytes: 6291456 * 1024, SwapOutBytes: 25 * int64(os.Getpagesize()), Load1: 2.5, Cores: 8}
 
-// plan 3.1: without the image the daemon builds it offline FROM scratch, then starts the helper once
 func TestVMBuildsTheImageThenStartsTheHelperOnce(t *testing.T) {
 	fake := newFakeDocker(t, dockerBehaviour{})
 	vm := newVM(t, fake, &vmClock{now: time.Unix(1000, 0)}, 2*time.Second)
@@ -49,7 +48,6 @@ func TestVMWithItsImageStartsWithoutABuild(t *testing.T) {
 	}
 }
 
-// plan 3.1 and EC-2: docker that fails or hangs is not reachable; heavy tries again after 10 s at the earliest
 func TestVMWithoutAnAnsweringDockerIsNotReachable(t *testing.T) {
 	for name, version := range map[string]string{"failing": "echo 'Cannot connect to the Docker daemon' >&2; exit 1", "hanging": "exec sleep 30"} {
 		t.Run(name, func(t *testing.T) {
@@ -76,8 +74,6 @@ func TestVMWithoutAnAnsweringDockerIsNotReachable(t *testing.T) {
 	}
 }
 
-// plan 3.1: a helper that ended is started again, at most every 10 s, so a helper that keeps dying costs no docker
-// run every 2 s
 func TestVMStartsTheHelperAgainAfterItEnded(t *testing.T) {
 	fake := newFakeDocker(t, dockerBehaviour{run: "head -n 1 | {helper}"})
 	fake.haveImage(t)
@@ -100,7 +96,6 @@ func TestVMStartsTheHelperAgainAfterItEnded(t *testing.T) {
 	}
 }
 
-// a helper that does not answer in time is removed, and the next request starts a new one
 func TestVMRemovesAHelperThatDoesNotAnswer(t *testing.T) {
 	fake := newFakeDocker(t, dockerBehaviour{run: "exec sleep 30"})
 	fake.haveImage(t)
@@ -141,7 +136,6 @@ func TestVMWithAFailingBuildNamesItsOutput(t *testing.T) {
 	}
 }
 
-// an error answer of the helper reaches the caller as it is
 func TestVMPassesTheErrorOfTheHelperOn(t *testing.T) {
 	fake := newFakeDocker(t, dockerBehaviour{})
 	fake.haveImage(t)
@@ -154,7 +148,6 @@ func TestVMPassesTheErrorOfTheHelperOn(t *testing.T) {
 	}
 }
 
-// Close ends the helper through the end of its input; the container goes with it (--rm)
 func TestVMCloseEndsTheHelper(t *testing.T) {
 	fake := newFakeDocker(t, dockerBehaviour{})
 	fake.haveImage(t)
@@ -173,7 +166,6 @@ func TestVMCloseEndsTheHelper(t *testing.T) {
 	}
 }
 
-// plan 3.2: a signal goes through the helper, which skips a PID without the tag
 func TestVMSignalSkipsAProcessWithoutTheTag(t *testing.T) {
 	fake := newFakeDocker(t, dockerBehaviour{})
 	fake.haveImage(t)

@@ -11,8 +11,6 @@ import (
 	"github.com/andreasisaak/heavy/internal/herdr"
 )
 
-// runHerdrRefresh is `heavy --herdr-refresh`, the startup hook, the event hook pane.agent_detected and the action
-// refresh of the herdr plugin. It reads the queue of a running daemon and starts none: without one no run shows.
 func runHerdrRefresh(arguments []string, stdout, stderr io.Writer) int {
 	if len(arguments) > 0 {
 		fmt.Fprintf(stderr, "heavy: --herdr-refresh takes no arguments, got %s. %s\n", arguments[0], usage)
@@ -34,7 +32,6 @@ func runHerdrRefresh(arguments []string, stdout, stderr io.Writer) int {
 	return 0
 }
 
-// runHerdrForward is `heavy --herdr-forward`, the action forward of the herdr plugin.
 func runHerdrForward(arguments []string, _, stderr io.Writer) int {
 	if len(arguments) > 0 {
 		fmt.Fprintf(stderr, "heavy: --herdr-forward takes no arguments, got %s. %s\n", arguments[0], usage)
@@ -59,8 +56,6 @@ func runHerdrForward(arguments []string, _, stderr io.Writer) int {
 	return 0
 }
 
-// herdrBinary is the herdr that runs the plugin: HERDR_BIN_PATH, which herdr sets for its plugin commands, else
-// herdr on PATH, as 0.6 took it.
 func herdrBinary() string {
 	if path := os.Getenv("HERDR_BIN_PATH"); path != "" {
 		return path

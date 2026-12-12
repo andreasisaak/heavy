@@ -20,8 +20,6 @@ const sessionStart = `{"session_id": "5968af83-2137-45a0-b3d2-6d3a974c6814", "ho
 
 var started = time.Date(2026, 11, 8, 12, 30, 0, 0, time.UTC)
 
-// hook runs the session start with the input and returns its exit status, stdout and stderr; CLAUDE_PLUGIN_DATA is
-// a temporary directory.
 func hook(t *testing.T, input string, envFile string) (int, string, string, sessionstart.Dependencies) {
 	t.Helper()
 	root := t.TempDir()
@@ -36,7 +34,6 @@ func hook(t *testing.T, input string, envFile string) (int, string, string, sess
 	return status, stdout, stderr, deps
 }
 
-// hookWith runs the session start of one heavy again, with the dependencies an earlier hook returned.
 func hookWith(t *testing.T, input string, deps sessionstart.Dependencies) (int, string, string) {
 	t.Helper()
 	var stdout, stderr bytes.Buffer
@@ -44,9 +41,6 @@ func hookWith(t *testing.T, input string, deps sessionstart.Dependencies) (int, 
 	return status, stdout.String(), stderr.String()
 }
 
-// hooks/test_session_env.py:24: sourced twice, in bash and in zsh, the file puts the shims in front of PATH once
-// and keeps what was there. The shims lie behind $STATE/current, a path without the version of the plugin, and the
-// link there names the plugin folder of this heavy.
 func TestEnvFilePutsTheShimsBehindTheLinkFirstOnce(t *testing.T) {
 	for _, shell := range []string{"/bin/bash", "/bin/zsh"} {
 		t.Run(shell, func(t *testing.T) {
@@ -76,7 +70,6 @@ func TestEnvFilePutsTheShimsBehindTheLinkFirstOnce(t *testing.T) {
 	}
 }
 
-// hooks/test_session_env.py:39
 func TestInputWithoutASessionFailsWithWhatItGot(t *testing.T) {
 	envFile := filepath.Join(t.TempDir(), "sessionstart-hook.sh")
 
@@ -91,7 +84,6 @@ func TestInputWithoutASessionFailsWithWhatItGot(t *testing.T) {
 	}
 }
 
-// hooks/test_session_env.py:48
 func TestWithoutEnvFileTheHookNotesWhyOnStderr(t *testing.T) {
 	status, stdout, stderr, _ := hook(t, strings.Replace(sessionStart, "%s", t.TempDir(), 1), "")
 
@@ -101,8 +93,6 @@ func TestWithoutEnvFileTheHookNotesWhyOnStderr(t *testing.T) {
 	}
 }
 
-// G9: the hook registers the session under the PID of Claude Code with its working directory and main checkout,
-// for the monitor that walks up its parent PIDs
 func TestTheSessionIsRegisteredUnderTheClaudePID(t *testing.T) {
 	repository, err := filepath.EvalSymlinks(t.TempDir())
 	if err != nil {
@@ -129,8 +119,6 @@ func TestTheSessionIsRegisteredUnderTheClaudePID(t *testing.T) {
 	}
 }
 
-// a registration that fails still leaves the shims and HEAVY_SESSION in the env file, which the guard and the
-// shims need more than the monitor needs the registration
 func TestARegistrationThatCannotBeWrittenFailsWithThePath(t *testing.T) {
 	envFile := filepath.Join(t.TempDir(), "env.sh")
 	root := t.TempDir()
@@ -163,11 +151,8 @@ func TestAnInputThatIsNoJSONFailsWithWhatItGot(t *testing.T) {
 	}
 }
 
-// everyProcessLives keeps every registration in the tests that are not about the cleanup.
 func everyProcessLives(int) bool { return true }
 
-// heavy-37 2026-11-08: a session start removes the registrations of Claude Code processes that ended and keeps its own,
-// even when its Claude Code PID is not seen alive
 func TestSessionStartRemovesTheRegistrationsOfEndedSessions(t *testing.T) {
 	envFile := filepath.Join(t.TempDir(), "env.sh")
 	state := testkit.StateDir(t)

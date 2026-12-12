@@ -33,8 +33,6 @@ func TestMonitorWithWrongArgumentsExitsWithUsageError(t *testing.T) {
 	}
 }
 
-// G9: started by a process named claude, the monitor finds it as its Claude Code, subscribes for it once it is
-// registered, prints the event of the session and ends with exit 0 on SIGTERM
 func TestMonitorFindsItsClaudeCodeAndPrintsItsEvent(t *testing.T) {
 	state := testkit.StateDir(t)
 	listener := listenAsDaemon(t, state)
@@ -60,7 +58,6 @@ func TestMonitorFindsItsClaudeCodeAndPrintsItsEvent(t *testing.T) {
 	}
 }
 
-// with --session the monitor subscribes for that session
 func TestMonitorWithASessionSubscribesForIt(t *testing.T) {
 	state := testkit.StateDir(t)
 	listener := listenAsDaemon(t, state)
@@ -79,7 +76,6 @@ func TestMonitorWithASessionSubscribesForIt(t *testing.T) {
 	}
 }
 
-// a monitor that cannot go on ends with exit 1 and its error on stderr
 func TestMonitorWithABrokenRegistrationExitsWithItsError(t *testing.T) {
 	state := testkit.StateDir(t)
 	claude := startUnderClaude(t)
@@ -93,14 +89,12 @@ func TestMonitorWithABrokenRegistrationExitsWithItsError(t *testing.T) {
 
 	status := exitWithin(t, claude.process, 10*time.Second)
 
-	// V29: the session hears why its monitor stopped, since stderr of a plugin monitor reaches nobody
 	want := "heavy: reading the session registration " + path + ": unexpected end of JSON input\n"
 	if status != 1 || claude.stderr.String() != want || claude.stdout.String() != "heavy: the session monitor stopped: "+want {
 		t.Fatalf("the monitor ended with exit %d, stdout %q, stderr %q; want exit 1 and %q on both", status, claude.stdout.String(), claude.stderr.String(), want)
 	}
 }
 
-// a daemon that refuses this heavy in its hello ends the monitor with exit 1 and the refusal on stderr
 func TestMonitorRefusedByTheDaemonExitsWithTheRefusal(t *testing.T) {
 	state := testkit.StateDir(t)
 	listener := listenAsDaemon(t, state)

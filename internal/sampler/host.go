@@ -1,6 +1,3 @@
-// Package sampler measures the machine for the scheduler (design G7): the host every 2 s now, the docker VM
-// through the helper container later. It keeps 30 minutes of each value for averages, for how long a condition
-// held, and for the dashboard.
 package sampler
 
 import (
@@ -13,26 +10,17 @@ import (
 	"github.com/andreasisaak/heavy/internal/scheduler"
 )
 
-// HostSample is one measurement of the host.
 type HostSample struct {
-	Time time.Time
-	// FreePercent is kern.memorystatus_level, the share of memory macOS counts as free.
-	FreePercent int
-	// MemoryBytes is hw.memsize.
-	MemoryBytes int64
-	// Cores is hw.ncpu.
-	Cores int
-	// Load1 is the load average over one minute.
-	Load1 float64
-	// SwapUsedBytes is the used part of vm.swapusage.
+	Time          time.Time
+	FreePercent   int
+	MemoryBytes   int64
+	Cores         int
+	Load1         float64
 	SwapUsedBytes int64
-	// PageSize and SwapOutPages come from vm_stat: the pages swapped out since boot.
-	PageSize     int64
-	SwapOutPages uint64
+	PageSize      int64
+	SwapOutPages  uint64
 }
 
-// SwapOutPer2s is the memory swapped out between two samples, scaled to 2 s. The current sample must follow the
-// previous one, and the swapouts counter only grows while the host runs.
 func SwapOutPer2s(previous, current HostSample) int64 {
 	if !current.Time.After(previous.Time) {
 		panic(fmt.Sprintf("sampler: sample at %s does not follow the one at %s", current.Time, previous.Time))
@@ -49,7 +37,6 @@ var (
 	vmStatSwapouts = regexp.MustCompile(`(?m)^Swapouts:\s+([0-9]+)\.$`)
 )
 
-// ParseVMStat reads the page size and the swapouts counter from the output of vm_stat.
 func ParseVMStat(output string) (pageSize int64, swapouts uint64, err error) {
 	size := vmStatPageSize.FindStringSubmatch(output)
 	if size == nil {
@@ -70,7 +57,6 @@ func ParseVMStat(output string) (pageSize int64, swapouts uint64, err error) {
 	return pageSize, swapouts, nil
 }
 
-// Host keeps the samples of the host.
 type Host struct {
 	free    Series
 	swap    Series
@@ -78,12 +64,10 @@ type Host struct {
 	sampled bool
 }
 
-// NewHost returns a host without samples.
 func NewHost() *Host {
 	return &Host{}
 }
 
-// Add takes the next sample.
 func (h *Host) Add(sample HostSample) {
 	if h.sampled {
 		h.swap.Add(sample.Time, float64(SwapOutPer2s(h.last, sample)))
@@ -92,8 +76,6 @@ func (h *Host) Add(sample HostSample) {
 	h.last, h.sampled = sample, true
 }
 
-// Measurements gives the scheduler the newest host values, the swap-out average of 30 s, and how long the host
-// has stayed under pressure or recovered by the thresholds; the VM is not measured here. Without samples it is zero.
 func (h *Host) Measurements(load lists.Load) scheduler.Measurements {
 	if !h.sampled {
 		return scheduler.Measurements{}

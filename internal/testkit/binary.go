@@ -1,5 +1,3 @@
-// Package testkit holds the helpers the black-box tests share: the heavy binary
-// built from this module, fake programs, and temporary state and home directories.
 package testkit
 
 import (
@@ -17,9 +15,6 @@ var (
 	buildError  error
 )
 
-// BuildBinary builds cmd/heavy once per test package, starts it once and returns the path of the binary.
-// The binary lands next to the test executable, in the work directory that go test removes
-// after the run.
 func BuildBinary(t *testing.T) string {
 	t.Helper()
 	buildOnce.Do(func() {
@@ -50,10 +45,8 @@ func build() (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("go build -o %s failed: %w\n%s", binary, err, output)
 	}
-	// macOS checks a new executable on its first start, which takes some hundred milliseconds on an idle Mac
-	// (probe 2026-11-11: 0.3 to 0.5 s against 4 ms for the second start) and more beside other test packages. The
-	// first start happens here, so no test pays for it inside one of its short timeouts. The helper without input
-	// reads nothing and ends at once.
+	// macOS checks a new executable on its first start for some hundred milliseconds. The first start happens
+	// here, so no test pays for it inside one of its short timeouts.
 	if output, err := exec.Command(binary, "--helper", "--root", directory).CombinedOutput(); err != nil {
 		return "", fmt.Errorf("the first start of %s failed: %w\n%s", binary, err, output)
 	}

@@ -7,9 +7,6 @@ import (
 	"time"
 )
 
-// Holds names for each waiting run what keeps it from starting now, in the words `heavy --status` shows: the
-// memory with its numbers, the load, the limit of runs, the same worktree. A run that Decide starts now has no
-// entry. Holds follows the rules of Decide and admit step by step, and a test holds the two together.
 func Holds(state State, m Measurements, cfg Config, now time.Time) map[string]string {
 	var active, waiting []Run
 	checkouts := map[string]string{}
@@ -50,7 +47,7 @@ func Holds(state State, m Measurements, cfg Config, now time.Time) map[string]st
 				continue
 			}
 			holds[run.ID] = strings.Join(short, "; ")
-			if now.Sub(run.Arrived) >= cfg.BackfillFor {
+			if keepsTheRunsBehindWaiting(run, cfg, now) {
 				blocks = fmt.Sprintf("behind run %s, which has waited %s for room", run.ID, cfg.BackfillFor)
 			}
 		}
@@ -58,7 +55,6 @@ func Holds(state State, m Measurements, cfg Config, now time.Time) map[string]st
 	return holds
 }
 
-// holdOfAll is what keeps every waiting run from starting, "" for nothing.
 func holdOfAll(state State, active []Run, m Measurements, cfg Config, now time.Time) string {
 	if m.PressureFor >= cfg.PressureHold {
 		if len(active) > 0 {
@@ -67,8 +63,8 @@ func holdOfAll(state State, active []Run, m Measurements, cfg Config, now time.T
 	} else if _, resumes := resume(state, m, cfg, now); resumes {
 		return "a run paused for memory resumes first"
 	}
-	if len(active) >= cfg.Load.MaxParallel {
-		return fmt.Sprintf("max_parallel: %d of %d runs are active", len(active), cfg.Load.MaxParallel)
+	if len(active) >= cfg.Load.ParallelLimit() {
+		return fmt.Sprintf("max_parallel: %d of %d runs are active", len(active), cfg.Load.ParallelLimit())
 	}
 	for _, run := range active {
 		if run.Exclusive {
@@ -81,16 +77,16 @@ func holdOfAll(state State, active []Run, m Measurements, cfg Config, now time.T
 	return ""
 }
 
-// shortfalls are the conditions of design G4 a run misses beside the active ones, in words; none when it fits.
 func shortfalls(run Run, active []Run, m Measurements, cfg Config) []string {
-	if len(active) == 0 && m.OtherActive == 0 {
+	if aloneOnTheMachine(active, m) {
 		return nil
 	}
 	expected, known := expectedPeak(run, cfg)
+	onlyOtherUsersRunsActive := len(active) == 0
 	switch {
 	case run.Exclusive:
 		return []string{"exclusive: starts when no run is active"}
-	case len(active) > 0 && !known:
+	case !known && !onlyOtherUsersRunsActive:
 		return []string{"no history: starts when no run is active; unpredicted_peak_bytes in the personal list lets it start beside others"}
 	}
 	var short []string

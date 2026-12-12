@@ -9,8 +9,6 @@ import (
 	"github.com/andreasisaak/heavy/internal/protocol"
 )
 
-// V34 (as notify_herdr in 0.6): the daemon asks the herdr plugin to redraw the sidebar when the queue changes and
-// every 30 s, so the minutes keep counting; without a change and within 30 s it asks nothing
 func TestDaemonAsksHerdrToRedrawOnChangesAndEveryThirtySeconds(t *testing.T) {
 	var calls atomic.Int32
 	current := startDaemonWith(t, protocol.Identity{}, func(options *daemon.Options) {

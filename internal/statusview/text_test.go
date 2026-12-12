@@ -16,7 +16,6 @@ func clock(unix int64) string {
 	return time.Unix(unix, 0).Format("15:04")
 }
 
-// bin/test_heavy.py:210, with the columns id and memory of plan 2.5
 func TestStatusPrintsOneAlignedLinePerRun(t *testing.T) {
 	runs := []protocol.RunStatus{
 		{State: "running", ID: "a1b2c3", Command: "make ci", Directory: "/home/example/main-feature", Since: 1_800_000_000, RSSBytes: 5 * gibibyte / 2},
@@ -32,14 +31,12 @@ func TestStatusPrintsOneAlignedLinePerRun(t *testing.T) {
 	}
 }
 
-// bin/test_heavy.py:226
 func TestStatusReportsAFreeQueue(t *testing.T) {
 	if got := statusview.Text(nil, "/home/example", 0); got != "heavy: no heavy run is active\n" {
 		t.Fatalf("Text = %q", got)
 	}
 }
 
-// bin/test_heavy.py:362
 func TestStatusPrintsFinishedRunsAfterTheQueueWithTheirResult(t *testing.T) {
 	runs := []protocol.RunStatus{
 		{State: "finished", ID: "bbbbbb", Command: "make test", Directory: "/sites/other", Ended: 1_800_000_010, ExitStatus: 2},
@@ -56,7 +53,6 @@ func TestStatusPrintsFinishedRunsAfterTheQueueWithTheirResult(t *testing.T) {
 	}
 }
 
-// bin/test_heavy.py:487
 func TestStatusCutsALongCommandToKeepTheLinesReadable(t *testing.T) {
 	var files []string
 	for number := range 40 {
@@ -131,7 +127,6 @@ func TestJSONHoldsEveryFieldOfAStatusIndented(t *testing.T) {
 	}
 }
 
-// Below a waiting run the status names what keeps it, in a line of its own, since the reason carries numbers.
 func TestStatusNamesBelowAWaitingRunWhatKeepsIt(t *testing.T) {
 	runs := []protocol.RunStatus{
 		{State: "running", ID: "a1b2c3", Command: "make ci", Directory: "/sites/main", Since: 1_800_000_000, RSSBytes: gibibyte},

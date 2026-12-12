@@ -7,20 +7,14 @@ import (
 	"github.com/andreasisaak/heavy/internal/protocol"
 )
 
-// tokenNames are the sidebar rows of an agent from top to bottom (FR-30); herdr 0.9.1 takes the underscore
-// (probe 2026-11-08).
+// herdr takes no other separator than the underscore in token names.
 var tokenNames = []string{"heavy", "heavy_2", "heavy_3"}
 
-// row is one run in the sidebar: a symbol, the minutes and the short name, such as `▶ 6m · ci` or
-// `⧗ 3m · #1 · ci`, so a cut in a narrow sidebar only ever hits the name. ttl is how many milliseconds herdr keeps
-// the row of a run that ended, 0 for an open run.
 type row struct {
 	value string
 	ttl   int64
 }
 
-// rowsOf are the rows of an agent's runs: the open ones, then those that ended in the last 30 s. An open run
-// hides the result of an ended run of its label, the run it repeats.
 func rowsOf(runs []protocol.RunStatus, now int64) ([]row, error) {
 	openLabels := map[string]bool{}
 	for _, run := range runs {
@@ -68,7 +62,6 @@ func rowOf(run protocol.RunStatus, now int64) (row, error) {
 	return row{}, fmt.Errorf("heavy: run %s has the state %s, expected waiting, running, paused or finished", run.ID, run.State)
 }
 
-// minutes are seconds as the sidebar shows them: <1m, 6m, 1h05m.
 func minutes(seconds int64) string {
 	switch {
 	case seconds < 60:
@@ -79,8 +72,6 @@ func minutes(seconds int64) string {
 	return fmt.Sprintf("%dh%02dm", seconds/3600, seconds%3600/60)
 }
 
-// fitted puts the rows into the tokens: from four rows on, the last token counts the rows it stands for and
-// expires with the last of them, or never while one of them is open.
 func fitted(rows []row) []row {
 	if len(rows) <= len(tokenNames) {
 		return rows
@@ -97,12 +88,8 @@ func fitted(rows []row) []row {
 	return append(rows[:kept:kept], more)
 }
 
-// reports are the arguments of the report-metadata calls that turn the agent's current tokens into the rows: one
-// call for the rows of open runs and the tokens to clear, one for each row that expires, since herdr takes one
-// --ttl-ms per call. A row without expiry that its token already shows is left alone. A row that expires is
-// reported on every refresh: `herdr agent list` shows no expiry, and a token of an open run that keeps its text
-// when its runs end, such as `+2 more`, would otherwise never expire. Its ttl counts to 30 s after the end, so
-// the report says the same each time.
+// herdr takes one --ttl-ms per report-metadata call, and `herdr agent list` shows no expiry, so a row that expires
+// is reported on every refresh.
 func reports(rows []row, current map[string]string) [][]string {
 	var plain []string
 	var expiring [][]string

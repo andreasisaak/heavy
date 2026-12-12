@@ -1,6 +1,3 @@
-// Command heavy queues heavy commands of parallel Claude Code sessions behind one machine-wide
-// queue. The same binary serves as the shims: started under the name of a shimmed program, it
-// decides whether that call is heavy.
 package main
 
 import (
@@ -16,7 +13,7 @@ const usage = "Usage: heavy [--directory <dir>] [--agent <name>] <command> [argu
 	" | heavy --dashboard | heavy --monitor [--session <id>] | heavy --daemon | heavy --helper" +
 	" | heavy --hook guard|stop|session-start | heavy --herdr-refresh | heavy --herdr-forward | heavy --help"
 
-// exitUsage is the exit status of a call heavy cannot parse (EX_USAGE of sysexits.h).
+// EX_USAGE of sysexits.h.
 const exitUsage = 64
 
 func main() {
@@ -64,7 +61,6 @@ func command(arguments []string, stdout, stderr io.Writer) int {
 	}
 }
 
-// runHook is `heavy --hook guard|stop|session-start`: the hooks of hooks/hooks.json, started through hooks/build.sh.
 func runHook(arguments []string, stdout, stderr io.Writer) int {
 	if len(arguments) != 1 {
 		fmt.Fprintf(stderr, "heavy: --hook needs one of guard, stop, session-start. %s\n", usage)

@@ -13,35 +13,25 @@ import (
 	"github.com/andreasisaak/heavy/internal/detect"
 )
 
-// Call is one call that reached a shim.
 type Call struct {
-	// Program is the name heavy was started under, Arguments are the words after it.
-	Program   string
-	Arguments []string
-	// Binary is the heavy binary the shims link to, <plugin>/bin/heavy.
-	Binary string
-	// Directory is the working directory of the call.
-	Directory string
-	// Environment is the environment of the call; the program it becomes gets it with the note of the pass
-	// (passed.go) and otherwise unchanged.
+	Program     string
+	Arguments   []string
+	Binary      string
+	Directory   string
 	Environment []string
-	// Connect names the daemon that knows the runs; the shim calls it only when HEAVY_RUN is set.
-	Connect func() (daemon.ConnectOptions, error)
-	Stderr  io.Writer
+	Connect     func() (daemon.ConnectOptions, error)
+	Stderr      io.Writer
 }
 
-// target is the program the call becomes, and the note it prints first.
 type target struct {
 	path string
 	argv []string
 	note string
 }
 
-// Run replaces the process with the program the call becomes, so signals, standard input and the exit status are
-// that program's. It returns only when that fails, with the exit status to end with.
 func Run(call Call) int {
 	environment := variables(call.Environment)
-	returned := handedBack(environment[passedVariable], os.Getpid(), call.Program)
+	returned := handedBack(environment[passNoteVariable], os.Getpid(), call.Program)
 	real, found := detect.RealProgramExcept(call.Program, environment["PATH"], returned)
 	if !found {
 		shims := filepath.Join(filepath.Dir(filepath.Dir(call.Binary)), "shims")
@@ -61,7 +51,7 @@ func Run(call Call) int {
 	fmt.Fprint(call.Stderr, next.note)
 	environmentOfNext := call.Environment
 	if next.path == real {
-		environmentOfNext = withPassed(call.Environment, os.Getpid(), call.Program, append(returned, real))
+		environmentOfNext = withPassNote(call.Environment, passNote{process: os.Getpid(), program: call.Program, realPrograms: append(returned, real)})
 	}
 	err = syscall.Exec(next.path, next.argv, environmentOfNext)
 	fmt.Fprintf(call.Stderr, "heavy: starting %s failed: %v\n", next.path, err)
@@ -71,8 +61,6 @@ func Run(call Call) int {
 	return 126
 }
 
-// choose is the real program for a light call and inside an active run, there with the run carried into docker
-// exec and run; a heavy call becomes `heavy --directory <dir> <program> …`, which waits in the queue.
 func choose(call Call, real string, environment map[string]string) (target, error) {
 	passOn := target{path: real, argv: append([]string{real}, call.Arguments...)}
 	if (call.Program == "docker" && !dockerMayBeHeavy(call.Arguments)) || onlyInformational(call.Arguments) {
@@ -93,7 +81,7 @@ func choose(call Call, real string, environment map[string]string) (target, erro
 			return passOn, nil
 		}
 	}
-	match, heavy, err := verdict(call, environment)
+	match, heavy, err := verdictWithoutListWarnings(call, environment)
 	if err != nil {
 		return target{}, err
 	}
@@ -108,7 +96,6 @@ func choose(call Call, real string, environment map[string]string) (target, erro
 	}, nil
 }
 
-// variables maps the names of the environment to their values; the first of duplicate names counts, as for getenv.
 func variables(environment []string) map[string]string {
 	found := make(map[string]string, len(environment))
 	for _, entry := range environment {

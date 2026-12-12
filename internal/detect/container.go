@@ -17,9 +17,6 @@ const (
 	inspectTimeout = 10 * time.Second
 )
 
-// ContainerLookup returns the compose working directory of a container from its label, read with the real docker
-// on path (path without heavy's shims). A docker inspect that fails, or no docker, is logged and finds nothing:
-// the call then counts in the project of its cwd alone.
 func ContainerLookup(path string, logger *slog.Logger) ContainerDirectory {
 	return func(name string) (string, bool) {
 		docker, found := RealProgram("docker", path)
@@ -42,17 +39,12 @@ func ContainerLookup(path string, logger *slog.Logger) ContainerDirectory {
 	}
 }
 
-// zeroShimScript is the script that the shims of heavy 0.x run; it lies in their folder.
 const zeroShimScript = "heavy-shim"
 
-// RealProgram returns the first program of that name on path that is no heavy shim: a shim is a link to the heavy
-// binary, so its target is named heavy, or, in heavy 0.x, a script in a folder that holds heavy-shim.
 func RealProgram(name, path string) (string, bool) {
 	return RealProgramExcept(name, path, nil)
 }
 
-// RealProgramExcept is RealProgram that also passes over the programs in except, which are named as RealProgram
-// returned them.
 func RealProgramExcept(name, path string, except []string) (string, bool) {
 	for _, directory := range filepath.SplitList(path) {
 		if directory == "" {

@@ -6,7 +6,6 @@ import (
 	"testing"
 )
 
-// test_heavy_guard.py:190
 func TestOtherCommandsPassUnchanged(t *testing.T) {
 	_, worktree := listed(t)
 	for _, command := range []string{
@@ -24,7 +23,6 @@ func TestOtherCommandsPassUnchanged(t *testing.T) {
 	}
 }
 
-// test_heavy_guard.py:208
 func TestProjectsWithoutAListPassUnchanged(t *testing.T) {
 	listed(t)
 	directory := temporaryDirectory(t)
@@ -35,7 +33,6 @@ func TestProjectsWithoutAListPassUnchanged(t *testing.T) {
 	check(t, "answer outside a checkout", guardOf(t, "make ci", directory, false), nil)
 }
 
-// test_heavy_guard.py:217
 func TestOtherToolsPassUnchanged(t *testing.T) {
 	_, worktree := listed(t)
 	input, err := json.Marshal(map[string]any{"tool_name": "Read", "cwd": worktree, "tool_input": map[string]string{"file_path": "make ci"}})
@@ -46,7 +43,6 @@ func TestOtherToolsPassUnchanged(t *testing.T) {
 	check(t, "output", newWorld(t).raw(t, string(input)), "")
 }
 
-// test_heavy_guard.py:530
 func TestLightCallOfARunnerPasses(t *testing.T) {
 	_, worktree := listed(t)
 	for _, command := range []string{

@@ -13,15 +13,11 @@ import (
 	"github.com/andreasisaak/heavy/internal/procfs"
 )
 
-// unreadable reports an error of a process that ended while it was read, or that this user may not read (the
-// process of another user under hidepid): neither is in a group of this user's run.
+// A process of another user under hidepid cannot be read.
 func unreadable(err error) bool {
 	return errors.Is(err, fs.ErrNotExist) || errors.Is(err, syscall.ESRCH) || errors.Is(err, fs.ErrPermission)
 }
 
-// GroupRSS sums the resident memory of the processes of the group below a Linux /proc root: every process whose
-// stat names the group, with the VmRSS of its status. A process that ended between the listing and the reading, or
-// that this user may not read, is skipped; a kernel thread has no VmRSS and counts nothing.
 func GroupRSS(root string, group int) (int64, error) {
 	entries, err := os.ReadDir(root)
 	if err != nil {
@@ -40,10 +36,11 @@ func GroupRSS(root string, group int) (int64, error) {
 		if err != nil {
 			return 0, fmt.Errorf("heavy: reading the stat of process %d: %w", pid, err)
 		}
-		if len(stat.Fields) < 3 {
-			return 0, fmt.Errorf("heavy: %s: expected <pid> (<name>) <state> <parent> <group> …, got %q", stat.Path, stat.Raw)
+		processGroup, err := stat.ProcessGroup()
+		if err != nil {
+			return 0, err
 		}
-		if stat.Fields[2] != strconv.Itoa(group) {
+		if processGroup != group {
 			continue
 		}
 		bytes, err := residentBytes(filepath.Join(root, entry.Name(), "status"))
@@ -58,7 +55,6 @@ func GroupRSS(root string, group int) (int64, error) {
 	return total, nil
 }
 
-// residentBytes is the VmRSS line of a status file, 0 without one.
 func residentBytes(path string) (int64, error) {
 	content, err := os.ReadFile(path)
 	if err != nil {

@@ -9,17 +9,14 @@ import (
 	"github.com/andreasisaak/heavy/internal/protocol"
 )
 
-// foreignEvery is how often the daemon looks for foreign load while memory pressure lasts (design G7).
-const foreignEvery = 10 * time.Second
+const foreignEvery = 5 * sampleEvery
 
-// runContainers are the containers the runs started and the tagged processes of the runs, which are no foreign load.
 type runContainers struct {
 	owned  map[string]bool
 	tagged []helper.Process
 	err    error
 }
 
-// foreignLoad is what one sample under pressure learned about the containers outside the runs.
 type foreignLoad struct {
 	containers []foreign.Container
 	usage      []helper.Container
@@ -27,8 +24,6 @@ type foreignLoad struct {
 	err        error
 }
 
-// listForeign lists the containers with their compose labels and their memory in the VM without the runs' tagged
-// processes, outside the state lock, since docker and the VM can take seconds.
 func (s *server) listForeign(inRuns runContainers) foreignLoad {
 	if inRuns.err != nil {
 		return foreignLoad{err: inRuns.err}
@@ -41,9 +36,6 @@ func (s *server) listForeign(inRuns runContainers) foreignLoad {
 	return foreignLoad{containers: containers, usage: foreign.Untagged(usage, inRuns.tagged), owned: inRuns.owned, err: err}
 }
 
-// lookAtForeign keeps the biggest containers outside the runs for the dashboard and, under pressure, tells the
-// monitors of a checkout about its big ones (design G10, FR-28). git finds the checkouts, so it runs outside the
-// state lock; only sample calls it. A failed listing is logged and changes nothing.
 func (s *server) lookAtForeign(now time.Time, available int64, pressure bool, load foreignLoad) {
 	if load.err != nil {
 		foreign.LogUnattributed(s.logger, load.err)
@@ -62,11 +54,8 @@ func (s *server) lookAtForeign(now time.Time, available int64, pressure bool, lo
 	}
 }
 
-// biggestShown is how many containers outside the runs the dashboard shows.
 const biggestShown = 3
 
-// biggestOutside are the biggest containers outside the runs, biggest first, with the main checkout of their
-// compose project; a directory outside any checkout names none.
 func (s *server) biggestOutside(load foreignLoad) []protocol.ForeignContainer {
 	bytes := map[string]int64{}
 	for _, container := range load.usage {
@@ -83,7 +72,6 @@ func (s *server) biggestOutside(load foreignLoad) []protocol.ForeignContainer {
 	return found[:min(len(found), biggestShown)]
 }
 
-// checkoutOf is the main checkout of a compose working directory, asked of git once per directory.
 func (s *server) checkoutOf(directory string) string {
 	if directory == "" {
 		return ""

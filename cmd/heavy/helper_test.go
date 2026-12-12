@@ -12,7 +12,6 @@ import (
 	"github.com/andreasisaak/heavy/internal/testkit"
 )
 
-// helperOutcome runs heavy --helper with the given arguments and input.
 func helperOutcome(t *testing.T, input string, arguments ...string) outcome {
 	t.Helper()
 	command := exec.Command(testkit.BuildBinary(t), append([]string{"--helper"}, arguments...)...)
@@ -30,7 +29,6 @@ func helperOutcome(t *testing.T, input string, arguments ...string) outcome {
 	return outcome{exitStatus: exitStatus, stdout: stdout.String(), stderr: stderr.String()}
 }
 
-// plan 3.1: heavy --helper answers JSON lines about the /proc below --root and ends with its input
 func TestHelperAnswersAboutTheProcRootUntilItsInputEnds(t *testing.T) {
 	root := t.TempDir()
 	if err := os.MkdirAll(filepath.Join(root, "7"), 0o755); err != nil {
@@ -69,7 +67,6 @@ func TestHelperWithARootWithoutAFolderIsAUsageError(t *testing.T) {
 	}
 }
 
-// a request longer than the limit ends the helper with exit 1 and the reason
 func TestHelperEndsWithTheErrorOfItsInput(t *testing.T) {
 	got := helperOutcome(t, strings.Repeat("x", 4<<20+1)+"\n", "--root", t.TempDir())
 

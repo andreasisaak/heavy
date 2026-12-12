@@ -15,13 +15,11 @@ import (
 	"github.com/andreasisaak/heavy/internal/protocol"
 )
 
-// subscription is the open connection of a monitor.
 type subscription struct {
 	reader     *bufio.Reader
 	connection net.Conn
 }
 
-// subscribe sends the subscription and returns the daemon's first answer with the open connection.
 func subscribe(t *testing.T, state string, request protocol.Subscribe) (protocol.Message, *subscription) {
 	t.Helper()
 	_, reader, connection := greet(t, state, `{"protocol":1,"version":"","stamp":""}`)
@@ -38,8 +36,6 @@ func subscribe(t *testing.T, state string, request protocol.Subscribe) (protocol
 	return answer, &subscription{reader: reader, connection: connection}
 }
 
-// afterStarts reads the next message that is not the start of a run: the tests of pauses and restarts start
-// their runs first.
 func (s *subscription) afterStarts(t *testing.T) protocol.Message {
 	t.Helper()
 	for {
@@ -50,7 +46,6 @@ func (s *subscription) afterStarts(t *testing.T) protocol.Message {
 	}
 }
 
-// next reads the next message of a subscription within 5 s.
 func (s *subscription) next(t *testing.T) protocol.Message {
 	t.Helper()
 	if err := s.connection.SetReadDeadline(time.Now().Add(5 * time.Second)); err != nil {
@@ -63,7 +58,6 @@ func (s *subscription) next(t *testing.T) protocol.Message {
 	return message
 }
 
-// monitors asks for the status and returns the sessions with a monitor.
 func monitors(t *testing.T, state string) []string {
 	t.Helper()
 	_, reader, connection := greet(t, state, `{"protocol":1,"version":"","stamp":""}`)
@@ -77,8 +71,6 @@ func monitors(t *testing.T, state string) []string {
 	return answer.Status.Monitors
 }
 
-// FR-29 and G9: a subscription is answered once it holds; the status names the sessions with a monitor, through
-// the registration of a Claude Code PID or directly, and forgets a monitor that went away
 func TestSubscribedMonitorsAreNamedInTheStatusUntilTheyLeave(t *testing.T) {
 	current := startDaemon(t, protocol.Identity{})
 	write(t, filepath.Join(current.state, "sessions", "4242.json"), `{"session_id":"s-pid","cwd":"/w","checkout":"/w","time":1}`)
@@ -99,7 +91,6 @@ func TestSubscribedMonitorsAreNamedInTheStatusUntilTheyLeave(t *testing.T) {
 	waitFor(t, func() bool { return reflect.DeepEqual(monitors(t, current.state), []string{"s-direct"}) }, "the status without the closed monitor")
 }
 
-// a PID whose registration cannot be read names no session; the daemon logs why
 func TestMonitorOfAnUnregisteredPIDNamesNoSession(t *testing.T) {
 	current := startDaemon(t, protocol.Identity{})
 
@@ -122,7 +113,6 @@ func TestSubscriptionNeedsEitherAPIDOrASession(t *testing.T) {
 	}
 }
 
-// G3: the daemon ends 10 minutes after the last run and the last subscriber
 func TestSubscriberKeepsTheDaemonFromEndingIdle(t *testing.T) {
 	current := startDaemon(t, protocol.Identity{})
 	_, monitor := subscribe(t, current.state, protocol.Subscribe{Session: "s-1"})
@@ -138,7 +128,6 @@ func TestSubscriberKeepsTheDaemonFromEndingIdle(t *testing.T) {
 	}
 }
 
-// FR-27: a monitor hears the pause and the resume of a run of its session, with the numbers
 func TestSubscriberHearsThePauseAndResumeOfARunForMemory(t *testing.T) {
 	scene := startLoadDaemon(t, plenty)
 	first, second := repository(t), repository(t)
@@ -162,7 +151,6 @@ func TestSubscriberHearsThePauseAndResumeOfARunForMemory(t *testing.T) {
 	expectEvent(t, resumed, "s-young", `heavy: your run sleep \(`+id+`\) was resumed at \d{2}:\d{2}:\d{2}: `+platform.Docker+` 3\.0 GiB free, host 50 % free`)
 }
 
-// FR-27: the restart of a run under lasting pressure, and a pause and resume by the user, reach the monitor too
 func TestSubscriberHearsARestartAndAPauseByTheUser(t *testing.T) {
 	scene := startLoadDaemon(t, plenty)
 	first, second := repository(t), repository(t)
@@ -193,9 +181,6 @@ func TestSubscriberHearsARestartAndAPauseByTheUser(t *testing.T) {
 	expectEvent(t, resumedByUser, "s-r", `heavy: your run sleep \(`+id+`\) was resumed by heavy --resume at \d{2}:\d{2}:\d{2}`)
 }
 
-// control sends a pause or resume and checks that the daemon carried it out. A client prints its start line
-// before its command runs, so a run a test just saw start may not have told the daemon its process group yet; the
-// daemon then says to try again in a moment, and control does.
 func control(t *testing.T, state string, request protocol.Message) {
 	t.Helper()
 	deadline := time.Now().Add(5 * time.Second)
@@ -224,7 +209,6 @@ func expectEvent(t *testing.T, got protocol.Message, session, line string) {
 	}
 }
 
-// show is the subscription as compact JSON, as the refusal names it.
 func show(request protocol.Subscribe) string {
 	data, err := json.Marshal(request)
 	if err != nil {

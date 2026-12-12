@@ -15,7 +15,6 @@ func otherRun() protocol.RunStatus {
 	return runOf("running", 1_800_000_000-240, "/sites/other", "make test-complete")
 }
 
-// test_heavy_guard.py:926
 func TestPollWhileTheOwnRunWaitsIsDeniedWithItsState(t *testing.T) {
 	_, worktree := listed(t)
 	own := protocol.RunStatus{State: "waiting", Position: 1, PID: 2, Since: 1_800_000_000 - 360, Directory: worktree, Command: "make ci", Session: session}
@@ -32,7 +31,6 @@ func TestPollWhileTheOwnRunWaitsIsDeniedWithItsState(t *testing.T) {
 	}
 }
 
-// test_heavy_guard.py:945
 func TestPollWhileTheOwnRunHoldsTheLockNamesOnlyThatRun(t *testing.T) {
 	_, worktree := listed(t)
 	own := protocol.RunStatus{State: "running", PID: 2, Since: 1_800_000_000 - 180, Directory: worktree, Command: "make ci", Session: session}
@@ -42,7 +40,6 @@ func TestPollWhileTheOwnRunHoldsTheLockNamesOnlyThatRun(t *testing.T) {
 	check(t, "answer", got, denial("Your heavy run `make ci` runs for 3 min. "+pollAdvice))
 }
 
-// test_heavy_guard.py:960; a record without a session carries the empty session in the daemon's queue.
 func TestPollWhileAnotherSessionRunsInTheSameCheckoutPasses(t *testing.T) {
 	_, worktree := listed(t)
 	for _, other := range []string{"4403ca6f-other", ""} {
@@ -55,7 +52,6 @@ func TestPollWhileAnotherSessionRunsInTheSameCheckoutPasses(t *testing.T) {
 	}
 }
 
-// test_heavy_guard.py:967
 func TestPollWithoutAnOwnRunPasses(t *testing.T) {
 	_, worktree := listed(t)
 	for _, queue := range [][]protocol.RunStatus{nil, {otherRun()}} {
@@ -85,7 +81,6 @@ func TestLightCallReadsNoQueue(t *testing.T) {
 	check(t, "queue reads", *current.queueCalls, 0)
 }
 
-// test_heavy_guard.py:571
 func TestQueueStatusNamesTheRunningCommandAndCountsTheWaiters(t *testing.T) {
 	_, worktree := listed(t)
 	current := newWorld(t).withQueue(
@@ -99,7 +94,6 @@ func TestQueueStatusNamesTheRunningCommandAndCountsTheWaiters(t *testing.T) {
 	check(t, "answer", got, rewrite(rewritten(fakeHeavy+" make ci"), contextOf("`make ci`", inFront, status, fakeHeavy+" make ci")))
 }
 
-// test_heavy_guard.py:580
 func TestQueueStatusCountsWaitersWhileTheLockChangesHands(t *testing.T) {
 	_, worktree := listed(t)
 	current := newWorld(t).withQueue(protocol.RunStatus{State: "waiting", Position: 1, PID: 2, Since: 1_800_000_000 - 30, Directory: "/sites/main", Command: "make test"})
@@ -109,7 +103,6 @@ func TestQueueStatusCountsWaitersWhileTheLockChangesHands(t *testing.T) {
 	check(t, "answer", got, rewrite(rewritten(fakeHeavy+" make ci"), contextOf("`make ci`", inFront, "Waiting ahead of you: 1.", fakeHeavy+" make ci")))
 }
 
-// test_heavy_guard.py:586
 func TestQueueStatusIsFreeWithoutRuns(t *testing.T) {
 	_, worktree := listed(t)
 
@@ -139,8 +132,6 @@ func TestLongCommandOfTheOwnRunIsCutAtSixtyCharacters(t *testing.T) {
 	check(t, "answer", got, denial("Your heavy run `make ci ÄÖÜ abcdefghijabcdefghijabcdefghijabcdefghijabcdefg…` runs for -1 min. "+pollAdvice))
 }
 
-// V12: a paused own run is still open, so a poll is denied with its state; it holds no lock, so the running run
-// is named too
 func TestPollWhileTheOwnRunIsPausedIsDeniedWithItsState(t *testing.T) {
 	_, worktree := listed(t)
 	own := protocol.RunStatus{State: "paused", PID: 2, Since: 1_800_000_000 - 540, Directory: worktree, Command: "make ci", Session: session}

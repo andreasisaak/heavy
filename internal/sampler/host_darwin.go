@@ -11,7 +11,6 @@ import (
 	"golang.org/x/sys/unix"
 )
 
-// ReadHost measures the host through sysctl and vm_stat.
 func ReadHost() (HostSample, error) {
 	sample := HostSample{Time: time.Now()}
 	level, err := unix.SysctlUint32("kern.memorystatus_level")

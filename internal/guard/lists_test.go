@@ -6,7 +6,6 @@ import (
 	"github.com/andreasisaak/heavy/internal/shell"
 )
 
-// test_heavy_guard.py:424
 func TestListInTheWorktreeQueuesItsCommand(t *testing.T) {
 	_, worktree := checkouts(t)
 	projectList(t, worktree, "make ci")
@@ -14,7 +13,6 @@ func TestListInTheWorktreeQueuesItsCommand(t *testing.T) {
 	check(t, "updated input", updated(guardOf(t, "make ci", worktree, false)), rewritten(queued(fakeHeavy+" make ci")))
 }
 
-// test_heavy_guard.py:431
 func TestListOfTheMainCheckoutDoesNotReachAWorktreeWithoutOne(t *testing.T) {
 	main, worktree := checkouts(t)
 	projectList(t, main, "make ci")
@@ -22,7 +20,6 @@ func TestListOfTheMainCheckoutDoesNotReachAWorktreeWithoutOne(t *testing.T) {
 	check(t, "answer", guardOf(t, "make ci", worktree, false), nil)
 }
 
-// test_heavy_guard.py:438
 func TestPersonalCommandsApplyToEveryWorktree(t *testing.T) {
 	main, worktree := checkouts(t)
 	current := newWorld(t).withPersonal(t, `{"projects": {"`+main+`": {"enabled": true, "commands": ["make check"]}}}`)
@@ -31,7 +28,6 @@ func TestPersonalCommandsApplyToEveryWorktree(t *testing.T) {
 	check(t, "updated input in the worktree", updated(current.run(t, bash("make check", worktree, false))), rewritten(queued(fakeHeavy+" make check")))
 }
 
-// test_heavy_guard.py:446
 func TestPersonalSwitchTurnsTheProjectListOff(t *testing.T) {
 	main, worktree := checkouts(t)
 	projectList(t, worktree, "make ci")
@@ -40,7 +36,6 @@ func TestPersonalSwitchTurnsTheProjectListOff(t *testing.T) {
 	check(t, "answer", current.run(t, bash("make ci", worktree, false)), nil)
 }
 
-// test_heavy_guard.py:453
 func TestPersonalCommandsAddToTheProjectList(t *testing.T) {
 	main, worktree := checkouts(t)
 	projectList(t, worktree, "make ci")
@@ -51,7 +46,6 @@ func TestPersonalCommandsAddToTheProjectList(t *testing.T) {
 	check(t, "updated input", got, rewritten(queued(fakeHeavy+" "+wholeShell+" "+shell.Quote("make ci && make e2e"))))
 }
 
-// test_heavy_guard.py:463
 func TestSingleWordEntryMatchesTheProgramOnly(t *testing.T) {
 	_, worktree := checkouts(t)
 	projectList(t, worktree, "smoke")
@@ -60,7 +54,6 @@ func TestSingleWordEntryMatchesTheProgramOnly(t *testing.T) {
 	check(t, "updated input of smoke -x", updated(guardOf(t, "smoke -x", worktree, false)), rewritten(queued(fakeHeavy+" smoke -x")))
 }
 
-// test_heavy_guard.py:471
 func TestCatalogueQueuesARunnerBehindALauncherTheEntryMisses(t *testing.T) {
 	_, worktree := checkouts(t)
 	projectList(t, worktree, "pytest")
@@ -68,7 +61,6 @@ func TestCatalogueQueuesARunnerBehindALauncherTheEntryMisses(t *testing.T) {
 	check(t, "updated input", updated(guardOf(t, "uv run pytest", worktree, false)), rewritten(queued(fakeHeavy+" uv run pytest")))
 }
 
-// test_heavy_guard.py:478
 func TestScriptEntryMatchesEveryWayToStartTheScript(t *testing.T) {
 	for _, entry := range []string{"infra-test.sh", "tools/ci/infra-test.sh"} {
 		for _, command := range []string{
@@ -87,7 +79,6 @@ func TestScriptEntryMatchesEveryWayToStartTheScript(t *testing.T) {
 	}
 }
 
-// test_heavy_guard.py:495
 func TestScriptInsideAShellStringIsQueued(t *testing.T) {
 	_, worktree := checkouts(t)
 	projectList(t, worktree, "infra-test.sh")
@@ -97,7 +88,6 @@ func TestScriptInsideAShellStringIsQueued(t *testing.T) {
 	check(t, "updated input", got, rewritten(queued(fakeHeavy+" bash -c 'tools/ci/infra-test.sh'")))
 }
 
-// test_heavy_guard.py:504
 func TestRunnerOfTheCatalogueIsQueuedWhereHeavyIsOn(t *testing.T) {
 	_, worktree := listed(t)
 	for _, command := range []string{
@@ -114,7 +104,6 @@ func TestRunnerOfTheCatalogueIsQueuedWhereHeavyIsOn(t *testing.T) {
 	}
 }
 
-// test_heavy_guard.py:521
 func TestRunnerInAContainerNamesTheProjectOfTheContainer(t *testing.T) {
 	_, worktree := listed(t)
 	command := "docker exec -w /app/apps/web main-web-1 sh -c 'pnpm exec vitest run --project unit 2>&1 | tail'"

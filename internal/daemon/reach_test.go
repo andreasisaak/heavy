@@ -13,7 +13,6 @@ import (
 	"github.com/andreasisaak/heavy/internal/testkit"
 )
 
-// plan 4.1/4.3: hooks and shims ask a running daemon and never start one
 func TestReachWithoutADaemonFindsNoneAndStartsNone(t *testing.T) {
 	state := testkit.StateDir(t)
 
@@ -44,7 +43,6 @@ func TestReachTalksToARunningDaemon(t *testing.T) {
 	}
 }
 
-// a socket nobody listens on, as a crashed daemon leaves it, counts as no daemon
 func TestReachOfAStaleSocketFindsNone(t *testing.T) {
 	state := testkit.StateDir(t)
 	if err := os.WriteFile(filepath.Join(state, "daemon.sock"), nil, 0o600); err != nil {
@@ -58,8 +56,6 @@ func TestReachOfAStaleSocketFindsNone(t *testing.T) {
 	}
 }
 
-// critic 6: a daemon that accepts and never says hello fails Reach within the hello deadline instead of freezing
-// the dashboard, the guard or a shim
 func TestReachOfADaemonThatNeverGreetsFailsWithinFiveSeconds(t *testing.T) {
 	state := testkit.StateDir(t)
 	listener, err := net.Listen("unix", filepath.Join(state, "daemon.sock"))

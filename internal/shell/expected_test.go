@@ -7,7 +7,6 @@ import (
 	"github.com/andreasisaak/heavy/internal/shell"
 )
 
-// place says where an expected command sits in the script.
 type place int
 
 const (
@@ -16,11 +15,10 @@ const (
 	placeOther
 )
 
-// expected describes one simple command Parse should find.
 type expected struct {
-	at          string // the program token starts at the first occurrence of at in the input; "" for a command of a shell string
+	at          string
 	raw         []string
-	argv        []string // nil: the same as raw
+	argv        []string
 	place       place
 	substituted bool
 	parent      int
@@ -32,32 +30,26 @@ type parseCase struct {
 	want   []expected
 }
 
-// listed is a statement, pipeline stage or &&/|| operand of the top-level list.
 func listed(at string, raw ...string) expected {
 	return expected{at: at, raw: raw, place: placeList, parent: -1}
 }
 
-// clause is a command inside if, while, until, for, { } or ( ) of the top-level list.
 func clause(at string, raw ...string) expected {
 	return expected{at: at, raw: raw, place: placeClause, parent: -1}
 }
 
-// other is a command in a case or function body.
 func other(at string, raw ...string) expected {
 	return expected{at: at, raw: raw, place: placeOther, parent: -1}
 }
 
-// substitution is a command inside $( ), backticks or <( ).
 func substitution(at string, raw ...string) expected {
 	return expected{at: at, raw: raw, place: placeOther, substituted: true, parent: -1}
 }
 
-// nested is a command of the shell string (sh -c, eval, ssh) of the command at index parent.
 func nested(parent int, raw ...string) expected {
 	return expected{raw: raw, place: placeOther, parent: parent}
 }
 
-// normalized sets the program-first words when they differ from the raw ones.
 func (e expected) normalized(argv ...string) expected {
 	e.argv = argv
 	return e

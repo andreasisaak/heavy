@@ -7,8 +7,6 @@ import (
 	"github.com/andreasisaak/heavy/internal/scheduler"
 )
 
-// nameHoldsLocked writes into the status of each waiting run what keeps it from starting now: what the daemon
-// itself waits for, else the reason of the scheduler, else the machine slots. The caller holds state.
 func (s *server) nameHoldsLocked(runs []protocol.RunStatus) {
 	now := s.clock.Now()
 	state := s.queue.schedulerState(now)

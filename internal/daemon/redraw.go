@@ -6,11 +6,8 @@ import (
 	"time"
 )
 
-// redrawEvery is how often the sidebar is redrawn without a change, so its minutes keep counting (0.6: TICK_SECONDS).
 const redrawEvery = 30 * time.Second
 
-// redraw asks herdr to redraw the sidebar when the queue changed since the last redraw, or every 30 s, in the
-// background and never twice at once, as notify_herdr of 0.6 did (V34). Called on every tick of serve.
 func (s *server) redraw(now time.Time) {
 	if s.redrawHerdr == nil || s.redrawing.Load() {
 		return

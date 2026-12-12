@@ -9,7 +9,6 @@ import (
 	"github.com/andreasisaak/heavy/internal/sampler"
 )
 
-// procRoot writes a /proc tree: every key is a path below the root, every value the file's content.
 func procRoot(t *testing.T, files map[string]string) string {
 	t.Helper()
 	root := t.TempDir()
@@ -25,7 +24,6 @@ func procRoot(t *testing.T, files map[string]string) string {
 	return root
 }
 
-// boxFiles are the machine-wide files of a Linux box with 125 GiB, 16 GiB swap and four processors.
 func boxFiles() map[string]string {
 	return map[string]string{
 		"meminfo": "MemTotal:       131072000 kB\nMemFree:         1048576 kB\nMemAvailable:   91750400 kB\n" +

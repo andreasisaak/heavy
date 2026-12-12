@@ -22,8 +22,6 @@ import (
 	"github.com/andreasisaak/heavy/internal/testkit"
 )
 
-// loadScene is a daemon of this test whose VM is a fixture /proc read by the real heavy --helper behind a fake
-// docker, with clients of the real heavy binary.
 type loadScene struct {
 	*running
 	proc          string
@@ -32,7 +30,6 @@ type loadScene struct {
 	dockerLog     string
 }
 
-// dockerCalls counts the docker calls of the given kind, such as ps.
 func (s *loadScene) dockerCalls(t *testing.T, kind string) int {
 	t.Helper()
 	content, err := os.ReadFile(s.dockerLog)
@@ -42,16 +39,13 @@ func (s *loadScene) dockerCalls(t *testing.T, kind string) int {
 	return strings.Count(string(content), kind+"\n")
 }
 
-// neutralLoad are the thresholds of the scene: the host never limits (as in 2.4), the VM has those of design G5.
 const neutralLoad = `"load": {"host_pressure_percent": 0, "host_recovered_percent": 0, "reserve_bytes": 0, "load_per_core": 1000, "swap_bytes_per_2s": 1000000000000}`
 
-// startLoadDaemon starts the daemon with the thresholds of neutralLoad and a VM with the given available memory.
 func startLoadDaemon(t *testing.T, availableKilobytes int64) *loadScene {
 	t.Helper()
 	return startLoadDaemonWithDocker(t, availableKilobytes, "")
 }
 
-// startLoadDaemonWithDocker is startLoadDaemon with more cases for the fake docker, such as one for ps.
 func startLoadDaemonWithDocker(t *testing.T, availableKilobytes int64, cases string) *loadScene {
 	t.Helper()
 	binary := testkit.BuildBinary(t)
@@ -93,20 +87,16 @@ func write(t *testing.T, path, content string) {
 	}
 }
 
-// allow lists the commands for the project of the main checkout in the personal list.
 func (s *loadScene) allow(t *testing.T, checkout, commands string) {
 	t.Helper()
 	write(t, s.configuration, fmt.Sprintf(`{"projects": {%q: {"enabled": true, "commands": [%s]}}, %s}`, checkout, commands, neutralLoad))
 }
 
-// setAvailable writes MemAvailable of the fixture VM.
 func (s *loadScene) setAvailable(t *testing.T, kilobytes int64) {
 	t.Helper()
 	write(t, filepath.Join(s.proc, "meminfo"), fmt.Sprintf("MemTotal:       25165824 kB\nMemAvailable:   %d kB\n", kilobytes))
 }
 
-// step moves the clock by 2 s and waits until the daemon sampled, then gives the clients a moment, until the
-// condition holds; it fails after the given number of steps.
 func (s *loadScene) step(t *testing.T, steps int, what string, condition func() bool) {
 	t.Helper()
 	for done := 0; done < steps; done++ {
@@ -124,7 +114,6 @@ func (s *loadScene) step(t *testing.T, steps int, what string, condition func() 
 	t.Fatalf("after %d steps of 2 s: no %s; daemon log:\n%s", steps, what, log)
 }
 
-// historyRecords reads every record of the history of the scene.
 func (s *loadScene) historyLines(t *testing.T) string {
 	t.Helper()
 	files, _ := filepath.Glob(filepath.Join(s.state, "history", "*.jsonl"))
@@ -139,20 +128,17 @@ func (s *loadScene) historyLines(t *testing.T) string {
 	return strings.Join(lines, "\n")
 }
 
-// heavyClient is a heavy client process of the scene.
 type heavyClient struct {
 	command *exec.Cmd
 	mutex   sync.Mutex
 	stdout  bytes.Buffer
-	// errors is the file the client writes its stderr to itself. A buffer would take the lines through a goroutine
-	// of os/exec, which may copy the last line after Process.Wait has returned: under load the reason a client
-	// printed right before its end was missing (2026-12-01).
+	// A buffer would take stderr through a goroutine of os/exec, which may copy the last line after Process.Wait
+	// has returned.
 	errors string
 	done   chan struct{}
 	exit   int
 }
 
-// stderr is what the client wrote to stderr; once the client ended, every line of it.
 func (c *heavyClient) stderr(t *testing.T) string {
 	t.Helper()
 	content, err := os.ReadFile(c.errors)
@@ -178,7 +164,6 @@ func (c *heavyClient) has(pattern string) bool {
 	return regexp.MustCompile(pattern).MatchString(c.output())
 }
 
-// repository is a new git repository.
 func repository(t *testing.T) string {
 	t.Helper()
 	path, err := filepath.EvalSymlinks(t.TempDir())
@@ -191,7 +176,6 @@ func repository(t *testing.T) string {
 	return path
 }
 
-// remember writes a history record with a peak of 1 GiB for the label in each checkout, so runs there overlap.
 func (s *loadScene) remember(t *testing.T, label string, checkouts ...string) {
 	t.Helper()
 	var lines []string
@@ -212,7 +196,6 @@ func (s *loadScene) remember(t *testing.T, label string, checkouts ...string) {
 	}
 }
 
-// start runs heavy with the arguments in the repository; the command's group dies with the test.
 func (s *loadScene) start(t *testing.T, repository string, arguments ...string) *heavyClient {
 	t.Helper()
 	errors, err := os.Create(filepath.Join(t.TempDir(), "stderr"))
@@ -241,7 +224,6 @@ func (s *loadScene) start(t *testing.T, repository string, arguments ...string) 
 	return client
 }
 
-// commandPIDs are the processes of the client's command: the client's children, which run in their own group.
 func (s *loadScene) commandPIDs(client *heavyClient) []int {
 	output, _ := exec.Command("pgrep", "-P", strconv.Itoa(client.command.Process.Pid)).Output()
 	var pids []int
@@ -253,7 +235,6 @@ func (s *loadScene) commandPIDs(client *heavyClient) []int {
 	return pids
 }
 
-// processState is the ps state letter of the client's command, such as S or T.
 func (s *loadScene) processState(t *testing.T, client *heavyClient) string {
 	t.Helper()
 	pids := s.commandPIDs(client)
@@ -278,7 +259,6 @@ func (c *heavyClient) wait(t *testing.T) int {
 	}
 }
 
-// startDaemonWith starts a daemon of this test with changed options.
 func startDaemonWith(t *testing.T, identity protocol.Identity, change func(*daemon.Options)) *running {
 	t.Helper()
 	state := testkit.StateDir(t)

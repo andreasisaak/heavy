@@ -14,15 +14,13 @@ import (
 )
 
 const (
-	plenty   = 8 << 20 // kilobytes of available VM memory: 8 GiB
-	pressure = 1 << 20 // 1 GiB, below vm_pressure_bytes (1.5 GiB)
-	recovery = 3 << 20 // 3 GiB, above vm_recovered_bytes (2.5 GiB)
+	plenty   = 8 << 20
+	pressure = 1 << 20
+	recovery = 3 << 20
 )
 
 const startedLine = `heavy: started at \d{2}:\d{2}:\d{2} with \d+ cores \(HEAVY_CPUS\), running: `
 
-// plan 3.3: memory pressure for 10 s with two runs pauses the younger, whose command stands (ps state T); 30 s of
-// recovery resume it; its history record holds the measured peak and the paused seconds of the injected clock
 func TestMemoryPressurePausesTheYoungerRunUntilMemoryRecovers(t *testing.T) {
 	scene := startLoadDaemon(t, plenty)
 	first, second := repository(t), repository(t)
@@ -78,8 +76,6 @@ func TestMemoryPressurePausesTheYoungerRunUntilMemoryRecovers(t *testing.T) {
 	}
 }
 
-// plan 3.3: a run with restart: true under pressure that lasts 60 s after its pause ends and waits as #1; once memory
-// recovers it starts a second time, and the client ends with the status of that second run
 func TestLastingPressureRestartsARunWithRestart(t *testing.T) {
 	scene := startLoadDaemon(t, plenty)
 	programs := t.TempDir()
@@ -112,8 +108,6 @@ exec sleep 300.34`)
 	}
 }
 
-// critic 3.3: a user stop while a run restarts ends the run for good: its command does not start again, the client
-// ends with exit 1 and the reason, and the history counts the run as stopped
 func TestStopDuringARestartEndsTheRun(t *testing.T) {
 	scene := startLoadDaemon(t, plenty)
 	programs := t.TempDir()
@@ -149,7 +143,6 @@ wait`)
 	if status := younger.wait(t); status != 1 || !strings.Contains(younger.stderr(t), "heavy: stopped by the user during its restart\n") {
 		t.Fatalf("the client ended with %d, stderr %q; want 1 and the reason", status, younger.stderr(t))
 	}
-	// The client ends as soon as the daemon told it of the stop; the daemon writes the record of the run right after.
 	waitFor(t, func() bool { return strings.Contains(scene.historyLines(t), `"reason":"stopped"`) }, "the history record of the stopped run")
 	attempts, _ := os.ReadFile(filepath.Join(second, "attempts"))
 	history := scene.historyLines(t)
@@ -158,8 +151,6 @@ wait`)
 	}
 }
 
-// plan 3.3, probe 2026-11-08 (71 containers, docker inspect up to 1.2 s): one sample lists the containers once for
-// all active runs, not once per run
 func TestOneSampleListsTheContainersOnceForAllRuns(t *testing.T) {
 	scene := startLoadDaemon(t, plenty)
 	first, second := repository(t), repository(t)

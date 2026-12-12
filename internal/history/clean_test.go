@@ -61,7 +61,6 @@ func TestCleanOfAFileWithoutADateIsAnError(t *testing.T) {
 	}
 }
 
-// critic 2.5: a dated entry without the suffix names the expected name and nothing else
 func TestCleanOfADatedFileWithoutTheSuffixIsAnError(t *testing.T) {
 	directory := t.TempDir()
 	path := filepath.Join(directory, "2026-01-01")

@@ -15,8 +15,6 @@ import (
 	"github.com/andreasisaak/heavy/internal/shell"
 )
 
-// describe names the run for the daemon: its label, checkout and list entry, and the session and herdr pane of
-// the caller; it also returns the red patterns of the entry (design G8).
 func describe(options Options) (protocol.Register, []*regexp.Regexp, error) {
 	path, err := lists.PersonalPath()
 	if err != nil {
@@ -51,7 +49,6 @@ func describe(options Options) (protocol.Register, []*regexp.Regexp, error) {
 	}, entry.Red, nil
 }
 
-// placeOf is the main checkout and the worktree of the directory, both the resolved directory outside git.
 func placeOf(directory string) (checkout, worktree string, err error) {
 	found, inside, err := lists.FindCheckout(directory)
 	if err != nil {
@@ -66,7 +63,6 @@ func placeOf(directory string) (checkout, worktree string, err error) {
 	return filepath.Clean(directory), filepath.Clean(directory), nil
 }
 
-// environment is the environment heavy runs in, for the exceptions of list entries.
 func environment() map[string]string {
 	variables := map[string]string{}
 	for _, entry := range os.Environ() {

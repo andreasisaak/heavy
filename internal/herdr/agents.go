@@ -13,8 +13,6 @@ import (
 	"github.com/andreasisaak/heavy/internal/protocol"
 )
 
-// agentEntry is the part of an agent in `herdr agent list` the sidebar reads. herdr sends more fields and adds
-// some between releases, so the decoding ignores unknown ones.
 type agentEntry struct {
 	PaneID string            `json:"pane_id"`
 	Cwd    string            `json:"cwd"`
@@ -27,7 +25,6 @@ type agentListing struct {
 	} `json:"result"`
 }
 
-// agents lists the agents herdr knows with their working directory and current tokens.
 func agents(herdr string) ([]agentEntry, error) {
 	output, err := call(herdr, "agent", "list")
 	if err != nil {
@@ -40,10 +37,6 @@ func agents(herdr string) ([]agentEntry, error) {
 	return listing.Result.Agents, nil
 }
 
-// belongs reports whether run is a run of the agent in pane with the working directory cwd. A run started in
-// herdr belongs to the agent of its pane only, so two agents in one checkout do not both show it. Another run
-// belongs to the agents in its directory, or above it when the agent's directory is a git checkout, so an agent
-// started on ~/sites does not collect the runs of every project below it.
 func belongs(run protocol.RunStatus, pane, cwd string, checkout bool) bool {
 	if run.Pane != "" {
 		return run.Pane == pane
@@ -51,7 +44,6 @@ func belongs(run protocol.RunStatus, pane, cwd string, checkout bool) bool {
 	return cwd != "" && (run.Directory == cwd || checkout && strings.HasPrefix(run.Directory, cwd+"/"))
 }
 
-// isCheckout reports whether directory is a git checkout: .git is there, as a folder or as the file of a worktree.
 func isCheckout(directory string) (bool, error) {
 	if directory == "" {
 		return false, nil

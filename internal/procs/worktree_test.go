@@ -8,8 +8,6 @@ import (
 	"github.com/andreasisaak/heavy/internal/procs"
 )
 
-// critic 3.2: a run without an absolute worktree claims no container; its pause stops the host and the VM but
-// pauses no container and names the reason
 func TestRunWithoutAnAbsoluteWorktreeClaimsNoContainer(t *testing.T) {
 	unlabeled := procs.Container{ID: "c-bare", Name: "bare-1", WorkingDirectory: "", Started: runStart.Add(time.Minute)}
 	for _, worktree := range []string{"", "work/app"} {
@@ -32,7 +30,6 @@ func TestRunWithoutAnAbsoluteWorktreeClaimsNoContainer(t *testing.T) {
 	}
 }
 
-// critic 3.2: a worktree written with a trailing slash still claims the containers below it
 func TestWorktreeWithATrailingSlashClaimsItsContainers(t *testing.T) {
 	f := newFixture()
 	f.docker.containers = []procs.Container{nestedContainer}

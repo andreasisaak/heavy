@@ -6,8 +6,6 @@ import (
 	"testing"
 )
 
-// refresh_link.sh moved the link when the linked version's folder was gone: a manifest whose heavy no longer
-// exists runs nothing, so any heavy writes it again, also one of an older or the same version
 func TestManifestOfAHeavyThatIsGoneIsRewrittenWhateverItsVersion(t *testing.T) {
 	for _, current := range []struct {
 		name, present string

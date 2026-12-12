@@ -7,8 +7,6 @@ import (
 	"testing"
 )
 
-// A list heavy cannot read whole never denies a call. Up to 1.2.0 the guard denied every Bash call of a session
-// whose list held something it did not know, such as load.unpredicted_peak_bytes of 1.2.0 for the guard of 1.1.0.
 func TestBrokenProjectListLetsTheCallPassAndLogsWhatItLeftOut(t *testing.T) {
 	_, worktree := checkouts(t)
 	path := filepath.Join(worktree, ".heavy.json")
@@ -37,7 +35,6 @@ func TestPersonalListHeavyCannotReadLetsEveryCallPass(t *testing.T) {
 	}
 }
 
-// The guard queues a heavy call as ever and tells the session what the list holds that this heavy does not use.
 func TestPersonalListOfANewerHeavyStillQueuesAndSaysWhatItLeftOut(t *testing.T) {
 	_, worktree := listed(t)
 	current := newWorld(t).withPersonal(t, `{"load": {"max_parallel": 4, "key_of_a_newer_heavy": 1}}`)
@@ -48,7 +45,6 @@ func TestPersonalListOfANewerHeavyStillQueuesAndSaysWhatItLeftOut(t *testing.T) 
 	check(t, "answer", got, rewrite(rewritten(fakeHeavy+" make ci"), contextOf("`make ci`", inFront, free, fakeHeavy+" make ci")+note))
 }
 
-// plan 4.1: Bash itself reports a call that is no valid Bash.
 func TestCallThatIsNoValidBashPassesUnchanged(t *testing.T) {
 	_, worktree := listed(t)
 	current := newWorld(t)
@@ -60,7 +56,6 @@ func TestCallThatIsNoValidBashPassesUnchanged(t *testing.T) {
 		`{"level":"WARN","msg":"the call is no valid Bash, so the guard lets it run for Bash to report","error":"1:9: reached EOF without closing quote `+"`"+`\"`+"`"+`"}`+"\n")
 }
 
-// test_heavy_guard.py:555
 func TestUpdatedInputKeepsEveryOtherFieldOfTheToolInput(t *testing.T) {
 	_, worktree := listed(t)
 	input := hookInput{

@@ -36,8 +36,6 @@ func TestHelloOfAnotherProtocolStillNamesItsNumber(t *testing.T) {
 	}
 }
 
-// A newer heavy of the same protocol may send fields this one does not know; it reads the rest. A hook or a shim
-// of an older version that failed on such a field would stop the calls of its session.
 func TestHelloWithAFieldOfANewerHeavyReadsTheRest(t *testing.T) {
 	got, err := protocol.ReadHello(bufio.NewReader(strings.NewReader(`{"protocol":1,"version":"1.0.0","stamp":"s","peer":"x"}` + "\n")))
 
@@ -85,29 +83,44 @@ func TestMessageWhosePayloadDoesNotFitItsTypeIsAnError(t *testing.T) {
 	}
 }
 
-// critic 5.1: the same version built from other sources takes over only when it is the build now on disk next to
-// the daemon's binary; a monitor started before a rebuild keeps its old stamp and must not end the new daemon
-func TestNewerComparesVersionsAsNumbers(t *testing.T) {
+func TestNewerVersionComparesVersionsAsNumbers(t *testing.T) {
 	cases := []struct {
 		client, daemon protocol.Identity
-		installed      string
 		want           bool
 	}{
-		{protocol.Identity{Version: "1.0.1"}, protocol.Identity{Version: "1.0.0"}, "", true},
-		{protocol.Identity{Version: "1.10.0"}, protocol.Identity{Version: "1.9.0"}, "", true},
-		{protocol.Identity{Version: "1.0.0"}, protocol.Identity{Version: "1.0.1"}, "", false},
-		{protocol.Identity{Version: "0.3.0"}, protocol.Identity{Version: "0.3"}, "", true},
-		{protocol.Identity{Version: "1.0.0", Stamp: "b"}, protocol.Identity{Version: "1.0.0", Stamp: "a"}, "b", true},
-		{protocol.Identity{Version: "1.0.0", Stamp: "b"}, protocol.Identity{Version: "1.0.0", Stamp: "a"}, "a", false},
-		{protocol.Identity{Version: "1.0.0", Stamp: "b"}, protocol.Identity{Version: "1.0.0", Stamp: "a"}, "c", false},
-		{protocol.Identity{Version: "1.0.0", Stamp: "a"}, protocol.Identity{Version: "1.0.0", Stamp: "a"}, "a", false},
-		{protocol.Identity{Version: "1.0.0"}, protocol.Identity{}, "", true},
-		{protocol.Identity{}, protocol.Identity{Version: "1.0.0"}, "", false},
-		{protocol.Identity{Version: "1.x"}, protocol.Identity{Version: "1.0.0"}, "", false},
+		{protocol.Identity{Version: "1.0.1"}, protocol.Identity{Version: "1.0.0"}, true},
+		{protocol.Identity{Version: "1.10.0"}, protocol.Identity{Version: "1.9.0"}, true},
+		{protocol.Identity{Version: "1.0.0"}, protocol.Identity{Version: "1.0.1"}, false},
+		{protocol.Identity{Version: "0.3.0"}, protocol.Identity{Version: "0.3"}, true},
+		{protocol.Identity{Version: "1.0.0", Stamp: "b"}, protocol.Identity{Version: "1.0.0", Stamp: "a"}, false},
+		{protocol.Identity{Version: "1.0.0"}, protocol.Identity{}, true},
+		{protocol.Identity{}, protocol.Identity{Version: "1.0.0"}, false},
+		{protocol.Identity{Version: "1.x"}, protocol.Identity{Version: "1.0.0"}, false},
+		{protocol.Identity{Version: "1.0.0"}, protocol.Identity{Version: "1.x"}, false},
 	}
 	for _, current := range cases {
-		if got := current.client.Newer(current.daemon, current.installed); got != current.want {
-			t.Errorf("%#v.Newer(%#v, %q) = %v, want %v", current.client, current.daemon, current.installed, got, current.want)
+		if got := current.client.NewerVersion(current.daemon); got != current.want {
+			t.Errorf("%#v.NewerVersion(%#v) = %v, want %v", current.client, current.daemon, got, current.want)
+		}
+	}
+}
+
+func TestARebuildIsTheSameVersionFromOtherSources(t *testing.T) {
+	cases := []struct {
+		client, daemon protocol.Identity
+		want           bool
+	}{
+		{protocol.Identity{Version: "1.0.0", Stamp: "b"}, protocol.Identity{Version: "1.0.0", Stamp: "a"}, true},
+		{protocol.Identity{Stamp: "b"}, protocol.Identity{Stamp: "a"}, true},
+		{protocol.Identity{Version: "1.0.0", Stamp: "a"}, protocol.Identity{Version: "1.0.0", Stamp: "a"}, false},
+		{protocol.Identity{Version: "1.0.0"}, protocol.Identity{Version: "1.0.0", Stamp: "a"}, false},
+		{protocol.Identity{Version: "1.0.1", Stamp: "b"}, protocol.Identity{Version: "1.0.0", Stamp: "a"}, false},
+		{protocol.Identity{Version: "1.0.0", Stamp: "b"}, protocol.Identity{Version: "1.0.1", Stamp: "a"}, false},
+		{protocol.Identity{Version: "1.x", Stamp: "b"}, protocol.Identity{Version: "1.x", Stamp: "a"}, false},
+	}
+	for _, current := range cases {
+		if got := current.client.RebuildOf(current.daemon); got != current.want {
+			t.Errorf("%#v.RebuildOf(%#v) = %v, want %v", current.client, current.daemon, got, current.want)
 		}
 	}
 }
@@ -174,8 +187,6 @@ func TestLineOverTheLimitIsAnError(t *testing.T) {
 	}
 }
 
-// A daemon sends a field that came with a version only to a heavy of that version or a later one. A heavy without
-// a version is one built outside a plugin, as in the tests, and as new as the daemon.
 func TestAnIdentityKnowsWhatCameWithItsVersionOrBefore(t *testing.T) {
 	for version, want := range map[string]bool{"1.3.0": true, "1.3.1": true, "1.10.0": true, "2.0": true, "": true, "1.2.9": false, "1.2": false, "0.9.0": false, "1.x": false} {
 		if got := (protocol.Identity{Version: version}).Since("1.3.0"); got != want {

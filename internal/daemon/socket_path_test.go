@@ -11,7 +11,6 @@ import (
 	"github.com/andreasisaak/heavy/internal/daemon"
 )
 
-// longState is a state directory whose socket path is longer than the 103 bytes macOS takes.
 func longState(t *testing.T) string {
 	t.Helper()
 	state := filepath.Join(t.TempDir(), strings.Repeat("s", 60))
@@ -21,8 +20,6 @@ func longState(t *testing.T) string {
 	return state
 }
 
-// a socket path macOS cannot bind fails the client at once with the reason, not after the start wait with a pointer
-// to a log the daemon never wrote
 func TestConnectWithASocketPathTooLongNamesItAtOnce(t *testing.T) {
 	state := longState(t)
 	socket := filepath.Join(state, "daemon.sock")

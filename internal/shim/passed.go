@@ -5,30 +5,46 @@ import (
 	"strings"
 )
 
-// passedVariable carries the note of a pass: `<pid>:<program>:<path>[:<path>…]`, the process in which a shim
-// became a real program, the program's name and every path it became there. An exec keeps the process, so a shim
-// that finds its own process and name in the note was handed the call back by the last path, as by the shim of a
-// version manager that holds no version of the program and so takes the first one on PATH outside its own folder.
-// Without the note the two shims would replace each other without end.
-const passedVariable = "HEAVY_SHIM_PASSED"
+const passNoteVariable = "HEAVY_SHIM_PASSED"
 
-// handedBack returns the real programs that handed this call back to the shims: the paths of a note written in
-// this process for this program. The note of another process or program, inherited by a child, names none.
-func handedBack(note string, process int, program string) []string {
-	fields := strings.Split(note, ":")
-	if len(fields) < 3 || fields[0] != strconv.Itoa(process) || fields[1] != program {
-		return nil
-	}
-	return fields[2:]
+type passNote struct {
+	process      int
+	program      string
+	realPrograms []string
 }
 
-// withPassed returns environment with the note of this pass in place of any earlier one.
-func withPassed(environment []string, process int, program string, paths []string) []string {
+func (note passNote) encode() string {
+	return strconv.Itoa(note.process) + ":" + note.program + ":" + strings.Join(note.realPrograms, ":")
+}
+
+func decodePassNote(text string) (passNote, bool) {
+	fields := strings.Split(text, ":")
+	if len(fields) < 3 {
+		return passNote{}, false
+	}
+	process, err := strconv.Atoi(fields[0])
+	if err != nil {
+		return passNote{}, false
+	}
+	return passNote{process: process, program: fields[1], realPrograms: fields[2:]}, true
+}
+
+// An exec keeps the process id, so a note of this process and program lists the real programs that handed the
+// call back to the shim.
+func handedBack(text string, process int, program string) []string {
+	note, decoded := decodePassNote(text)
+	if !decoded || note.process != process || note.program != program {
+		return nil
+	}
+	return note.realPrograms
+}
+
+func withPassNote(environment []string, note passNote) []string {
 	next := make([]string, 0, len(environment)+1)
 	for _, entry := range environment {
-		if !strings.HasPrefix(entry, passedVariable+"=") {
+		if !strings.HasPrefix(entry, passNoteVariable+"=") {
 			next = append(next, entry)
 		}
 	}
-	return append(next, passedVariable+"="+strconv.Itoa(process)+":"+program+":"+strings.Join(paths, ":"))
+	return append(next, passNoteVariable+"="+note.encode())
 }

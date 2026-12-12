@@ -14,7 +14,6 @@ func windowWidth(width int) tea.WindowSizeMsg {
 	return tea.WindowSizeMsg{Width: width, Height: 24}
 }
 
-// idOf is the id of the selected run, "" without one.
 func idOf(selected *protocol.RunStatus) string {
 	if selected == nil {
 		return ""
@@ -22,14 +21,12 @@ func idOf(selected *protocol.RunStatus) string {
 	return selected.ID
 }
 
-// nextFetch is the command the refresh tick starts.
 func nextFetch(t *testing.T, model Model) tea.Cmd {
 	t.Helper()
 	_, command := model.Update(tickMsg{})
 	return command
 }
 
-// FR-33: the dashboard asks again 2 s after each answer
 func TestAnswerOfTheDaemonStartsTheNextRefreshAfterTwoSeconds(t *testing.T) {
 	daemon := &fakeDaemon{answers: []fetchAnswer{{status: protocol.Status{Runs: exampleRuns()}}}}
 	model := New(Options{Host: "Mac", Fetch: daemon.fetch, Send: daemon.send, Now: func() time.Time { return exampleNow }, Estimate: func() int64 { return 0 }})

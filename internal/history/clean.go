@@ -10,10 +10,8 @@ import (
 	"time"
 )
 
-// keptDays is how long history files stay (design G11).
 const keptDays = 30
 
-// Clean deletes the history files of days more than 30 days before now.
 func Clean(directory string, now time.Time) error {
 	entries, err := os.ReadDir(directory)
 	if errors.Is(err, fs.ErrNotExist) {

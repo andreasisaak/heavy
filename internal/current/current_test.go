@@ -8,7 +8,6 @@ import (
 	"github.com/andreasisaak/heavy/internal/current"
 )
 
-// plugin makes the folder of a heavy of the given version with a build stamp, as an install of the plugin has it.
 func plugin(t *testing.T, version, stamp string) string {
 	t.Helper()
 	root, err := filepath.EvalSymlinks(t.TempDir())
@@ -47,8 +46,6 @@ func point(t *testing.T, state, root string, starting bool) {
 	}
 }
 
-// The shims of every session lie behind one path without a version in it, $STATE/current/shims, so a session keeps
-// its PATH over an update of heavy and still reaches the shims of the newest version.
 func TestShimsLieBehindALinkWithoutAVersion(t *testing.T) {
 	state := filepath.Join(t.TempDir(), "state")
 	root := plugin(t, "1.2.0", "aaa")
@@ -63,9 +60,6 @@ func TestShimsLieBehindALinkWithoutAVersion(t *testing.T) {
 	}
 }
 
-// A session of 1.2.0 runs, heavy 1.3.0 is installed, and a hook of 1.3.0 runs in any session: from then on the
-// PATH of the old session leads to the shims of 1.3.0. A hook of the old version that runs later does not take
-// the link back.
 func TestANewerVersionTakesTheLinkAndAnOlderDoesNotTakeItBack(t *testing.T) {
 	for name, starting := range map[string]bool{"a hook of any call": false, "a session start": true} {
 		t.Run(name, func(t *testing.T) {
@@ -97,8 +91,6 @@ func TestVersionsCompareAsNumbers(t *testing.T) {
 	}
 }
 
-// Another build of the same version, such as a checkout under development, takes the link at its session start
-// and not with every call, so two installs of one version do not take it from each other call by call.
 func TestAnotherBuildOfTheSameVersionTakesTheLinkOnlyAtASessionStart(t *testing.T) {
 	state := t.TempDir()
 	installed, checkout := plugin(t, "1.3.0", "aaa"), plugin(t, "1.3.0", "bbb")
@@ -125,7 +117,6 @@ func TestTheSameBuildInAnotherFolderLeavesTheLink(t *testing.T) {
 	}
 }
 
-// A link to a folder that is gone, as after the old version was removed, goes to whoever asks.
 func TestALinkToAFolderThatIsGoneGoesToTheHeavyThatAsks(t *testing.T) {
 	state := t.TempDir()
 	gone, older := plugin(t, "9.0.0", "aaa"), plugin(t, "1.2.0", "bbb")
@@ -172,7 +163,6 @@ func TestAManifestThatCannotBeReadIsAnError(t *testing.T) {
 	}
 }
 
-// A heavy outside a plugin folder, such as one built for a test, has no shims and takes no link.
 func TestAHeavyWithoutShimsMakesNoLink(t *testing.T) {
 	state := filepath.Join(t.TempDir(), "state")
 

@@ -12,13 +12,10 @@ import (
 	"github.com/andreasisaak/heavy/internal/dockercli"
 )
 
-// buildTimeout bounds the build of the helper image, which copies one binary into an empty image.
 const buildTimeout = 60 * time.Second
 
-// dockerfile is the image of the helper: heavy-linux alone, started as heavy --helper.
 const dockerfile = "FROM scratch\nCOPY heavy-linux /heavy\nENTRYPOINT [\"/heavy\", \"--helper\"]\n"
 
-// start checks docker, builds the image if it is missing and starts the helper container.
 func (v *VM) start() (*helperProcess, error) {
 	if _, err := v.docker(v.options.Timeout, "", "version", "--format", "{{.Server.Version}}"); err != nil {
 		v.options.Logger.Info("docker does not answer", "error", err.Error())
@@ -47,7 +44,6 @@ func (v *VM) start() (*helperProcess, error) {
 	return running, nil
 }
 
-// build makes the helper image offline from heavy-linux in a context folder of its own.
 func (v *VM) build() error {
 	folder, err := os.MkdirTemp("", "heavy-helper-")
 	if err != nil {
@@ -68,12 +64,10 @@ func (v *VM) build() error {
 	return nil
 }
 
-// docker runs a short docker call within the timeout.
 func (v *VM) docker(timeout time.Duration, input string, arguments ...string) (string, error) {
 	return dockercli.Run(v.options.Docker, timeout, input, arguments...)
 }
 
-// stop ends a helper through the end of its input; one that stays is removed with its container and killed.
 func (v *VM) stop(running *helperProcess) error {
 	if running.close(v.options.Timeout) {
 		return nil

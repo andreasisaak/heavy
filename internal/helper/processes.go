@@ -13,15 +13,12 @@ import (
 	"syscall"
 )
 
-// containerID is a container id of docker in a cgroup path, such as /docker/<id> or docker-<id>.scope.
 var containerID = regexp.MustCompile(`[0-9a-f]{64}`)
 
-// vanished reports an error of a process that ended while the helper read it.
 func vanished(err error) bool {
 	return errors.Is(err, fs.ErrNotExist) || errors.Is(err, syscall.ESRCH)
 }
 
-// pids lists the processes below root by PID.
 func pids(root string) ([]int, error) {
 	entries, err := os.ReadDir(root)
 	if err != nil {
@@ -37,7 +34,6 @@ func pids(root string) ([]int, error) {
 	return found, nil
 }
 
-// tagged reports whether the environment of the process holds HEAVY_RUN=<tag>.
 func tagged(root string, pid int, tag string) (bool, error) {
 	content, err := os.ReadFile(filepath.Join(root, strconv.Itoa(pid), "environ"))
 	if err != nil {
@@ -51,7 +47,6 @@ func tagged(root string, pid int, tag string) (bool, error) {
 	return false, nil
 }
 
-// describe reads the resident memory and the container of a process.
 func describe(root string, pid int) (Process, error) {
 	folder := filepath.Join(root, strconv.Itoa(pid))
 	status, err := os.ReadFile(filepath.Join(folder, "status"))
@@ -79,13 +74,6 @@ func describe(root string, pid int) (Process, error) {
 	return process, nil
 }
 
-// foreign reports an error of a process this user may not read: the process of another user.
-func foreign(err error) bool {
-	return errors.Is(err, fs.ErrPermission)
-}
-
-// Find lists the processes that carry the tag, by PID. Unprivileged, it skips the processes of other users, which
-// cannot belong to a run of this one, and those outside containers, which the process group of the run covers.
 func Find(options Options, tag string) ([]Process, error) {
 	root := options.Root
 	all, err := pids(root)
@@ -98,11 +86,11 @@ func Find(options Options, tag string) ([]Process, error) {
 		if err == nil && carries {
 			var process Process
 			process, err = describe(root, pid)
-			if err == nil && (!options.Unprivileged || process.Container != "") {
+			if err == nil && !options.Mode.coveredByTheProcessGroupOfTheRun(process) {
 				found = append(found, process)
 			}
 		}
-		if options.Unprivileged && foreign(err) {
+		if options.Mode.outOfReach(err) {
 			continue
 		}
 		if err != nil && !vanished(err) {
@@ -112,8 +100,6 @@ func Find(options Options, tag string) ([]Process, error) {
 	return found, nil
 }
 
-// ContainerUsage sums the resident memory of the processes per container, by container id. Unprivileged, it skips
-// the processes this user may not read.
 func ContainerUsage(options Options) ([]Container, error) {
 	root := options.Root
 	all, err := pids(root)
@@ -123,7 +109,7 @@ func ContainerUsage(options Options) ([]Container, error) {
 	sums := map[string]int64{}
 	for _, pid := range all {
 		process, err := describe(root, pid)
-		if vanished(err) || (options.Unprivileged && foreign(err)) {
+		if vanished(err) || options.Mode.outOfReach(err) {
 			continue
 		}
 		if err != nil {

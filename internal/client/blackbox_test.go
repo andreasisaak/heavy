@@ -23,7 +23,6 @@ import (
 
 const patience = 30 * time.Second
 
-// environment is one isolated heavy installation: binary, state directory, home, fake programs.
 type environment struct {
 	binary string
 	state  string
@@ -31,8 +30,6 @@ type environment struct {
 	log    string
 }
 
-// setup builds the binary, isolates state and home, neutralises the load thresholds and makes
-// sure the daemon of the test is gone afterwards.
 func setup(t *testing.T) *environment {
 	t.Helper()
 	binary := testkit.BuildBinary(t)
@@ -90,7 +87,6 @@ func daemonPid(t *testing.T, state string) int {
 	return pid
 }
 
-// repository creates a git repository and returns its resolved path.
 func repository(t *testing.T) string {
 	t.Helper()
 	directory, err := filepath.EvalSymlinks(t.TempDir())
@@ -104,13 +100,11 @@ func repository(t *testing.T) string {
 	return directory
 }
 
-// fake writes a program into the PATH of the test.
 func (e *environment) fake(t *testing.T, name, script string) {
 	t.Helper()
 	testkit.FakeProgram(t, e.fakes, name, script)
 }
 
-// job writes a fake that appends its name to the order log.
 func (e *environment) job(t *testing.T, name string) {
 	t.Helper()
 	e.fake(t, name, fmt.Sprintf("echo %s >> %s", name, e.log))
@@ -125,7 +119,6 @@ func (e *environment) order(t *testing.T) []string {
 	return strings.Fields(string(content))
 }
 
-// history writes one record for the checkout into today's file, with 1 GiB peak and label sleep.
 func (e *environment) history(t *testing.T, checkouts ...string) {
 	t.Helper()
 	directory := filepath.Join(e.state, "history")
@@ -153,7 +146,6 @@ func (e *environment) history(t *testing.T, checkouts ...string) {
 	}
 }
 
-// buffer is a goroutine-safe byte collector.
 type buffer struct {
 	mutex sync.Mutex
 	data  bytes.Buffer
@@ -180,7 +172,6 @@ func (b *buffer) String() string {
 	return b.data.String()
 }
 
-// client is a running `heavy <command>` subprocess.
 type client struct {
 	process *os.Process
 	stdout  *buffer
@@ -209,7 +200,6 @@ func (c *client) wait(t *testing.T) int {
 	}
 }
 
-// start runs heavy with the arguments in the directory, in its own process group.
 func (e *environment) start(t *testing.T, directory string, arguments ...string) *client {
 	t.Helper()
 	command := exec.Command(e.binary, arguments...)
@@ -247,7 +237,6 @@ func (e *environment) start(t *testing.T, directory string, arguments ...string)
 	return started
 }
 
-// output runs heavy to completion and returns stdout, stderr and the exit status.
 func (e *environment) output(t *testing.T, directory string, arguments ...string) (string, string, int) {
 	t.Helper()
 	started := e.start(t, directory, arguments...)
@@ -340,7 +329,6 @@ func find(entries []entry, label, state string) (entry, bool) {
 	return entry{}, false
 }
 
-// marked returns the pids of processes whose command line is `sleep <marker>`.
 func marked(marker string) []int {
 	output, err := exec.Command("ps", "-axo", "pid=,command=").Output()
 	if err != nil {
@@ -374,7 +362,6 @@ func waitMarked(t *testing.T, limit time.Duration, marker string, present bool) 
 	})
 }
 
-// plan 2.4: heavy true, queue free
 func TestStartLineForFreeQueue(t *testing.T) {
 	e := setup(t)
 	repo := repository(t)
@@ -387,7 +374,6 @@ func TestStartLineForFreeQueue(t *testing.T) {
 	}
 }
 
-// plan 2.4: heavy sh -c 'exit 7'
 func TestExitStatusOfCommand(t *testing.T) {
 	e := setup(t)
 	repo := repository(t)
@@ -397,7 +383,6 @@ func TestExitStatusOfCommand(t *testing.T) {
 	}
 }
 
-// plan 2.4: heavy sh -c 'printf a; sleep 1; printf b'
 func TestOutputPassesThroughBeforeCommandEnds(t *testing.T) {
 	e := setup(t)
 	repo := repository(t)
@@ -415,7 +400,6 @@ func TestOutputPassesThroughBeforeCommandEnds(t *testing.T) {
 	}
 }
 
-// plan 2.4: command writes to stderr
 func TestCommandStderrStaysOnStderr(t *testing.T) {
 	e := setup(t)
 	repo := repository(t)
@@ -432,7 +416,6 @@ func TestCommandStderrStaysOnStderr(t *testing.T) {
 	}
 }
 
-// plan 2.4: two runs, same checkout
 func TestSameCheckoutRunsOneAfterAnother(t *testing.T) {
 	e := setup(t)
 	repo := repository(t)
@@ -457,7 +440,6 @@ func TestSameCheckoutRunsOneAfterAnother(t *testing.T) {
 	}
 }
 
-// plan 2.4: two runs, different checkouts, both with history (1 GiB)
 func TestDifferentCheckoutsWithHistoryOverlap(t *testing.T) {
 	e := setup(t)
 	one, two := repository(t), repository(t)
@@ -484,7 +466,6 @@ func TestDifferentCheckoutsWithHistoryOverlap(t *testing.T) {
 	}
 }
 
-// plan 2.4: two runs, different checkouts, second without history
 func TestDifferentCheckoutsWithoutHistoryRunSerially(t *testing.T) {
 	e := setup(t)
 	one, two := repository(t), repository(t)
@@ -512,7 +493,6 @@ func TestDifferentCheckoutsWithoutHistoryRunSerially(t *testing.T) {
 	}
 }
 
-// plan 2.4: three waiting runs, same checkout
 func TestWaitingRunsStartInArrivalOrder(t *testing.T) {
 	e := setup(t)
 	repo := repository(t)
@@ -538,7 +518,6 @@ func TestWaitingRunsStartInArrivalOrder(t *testing.T) {
 	}
 }
 
-// plan 2.4: --forward 3 with three waiting
 func TestForwardMovesThirdAheadOfSecond(t *testing.T) {
 	e := setup(t)
 	repo := repository(t)
@@ -568,7 +547,6 @@ func TestForwardMovesThirdAheadOfSecond(t *testing.T) {
 	}
 }
 
-// plan 2.4: client killed with SIGKILL, command sleep 100 with grandchild sleep 100 &
 func TestKilledClientTakesCommandAndGrandchildWithIt(t *testing.T) {
 	e := setup(t)
 	repo := repository(t)
@@ -585,7 +563,6 @@ func TestKilledClientTakesCommandAndGrandchildWithIt(t *testing.T) {
 	waitMarked(t, 12*time.Second, "100.124", false)
 }
 
-// plan 2.4: client gets SIGTERM
 func TestTermToClientReachesCommandAndExitsWith143(t *testing.T) {
 	e := setup(t)
 	repo := repository(t)
@@ -608,7 +585,6 @@ func TestTermToClientReachesCommandAndExitsWith143(t *testing.T) {
 	waitMarked(t, 12*time.Second, "100.125", false)
 }
 
-// plan 2.4: daemon killed with SIGKILL while a run runs
 func TestRunSurvivesDaemonKill(t *testing.T) {
 	e := setup(t)
 	repo := repository(t)
@@ -639,7 +615,6 @@ func TestRunSurvivesDaemonKill(t *testing.T) {
 	}
 }
 
-// plan 2.4: daemon crash with two waiting (#1, #2)
 func TestWaitingOrderSurvivesDaemonKill(t *testing.T) {
 	e := setup(t)
 	repo := repository(t)
@@ -674,7 +649,6 @@ func TestWaitingOrderSurvivesDaemonKill(t *testing.T) {
 	}
 }
 
-// plan 2.4: environment in the command
 func TestCommandEnvironmentAndStatusFields(t *testing.T) {
 	e := setup(t)
 	repo := repository(t)
@@ -724,7 +698,6 @@ func TestCommandEnvironmentAndStatusFields(t *testing.T) {
 	}
 }
 
-// plan 2.4: heavy nope (program missing)
 func TestMissingProgramExits127(t *testing.T) {
 	e := setup(t)
 	repo := repository(t)

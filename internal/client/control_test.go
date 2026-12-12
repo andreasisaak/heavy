@@ -12,7 +12,6 @@ import (
 	"time"
 )
 
-// pausedEntry is the part of a status entry the control cases read.
 type pausedEntry struct {
 	ID           string `json:"id"`
 	State        string `json:"state"`
@@ -28,7 +27,6 @@ func (e *environment) pausedStatus(t *testing.T) []pausedEntry {
 	return entries
 }
 
-// processState is the state letter ps shows for the process, such as S or T.
 func processState(t *testing.T, pid int) string {
 	t.Helper()
 	output, err := exec.Command("ps", "-o", "stat=", "-p", itoa(pid)).Output()
@@ -38,7 +36,6 @@ func processState(t *testing.T, pid int) string {
 	return strings.TrimSpace(string(output))[:1]
 }
 
-// runningSleep starts `heavy sleep <marker>` and waits until it runs, returning the client and the run's id.
 func (e *environment) runningSleep(t *testing.T, marker string) (*client, string) {
 	t.Helper()
 	killMarked(t, marker)
@@ -53,7 +50,6 @@ func (e *environment) runningSleep(t *testing.T, marker string) (*client, string
 	return started, running.ID
 }
 
-// plan 2.5: --pause <id> pauses the run for the user and says so in its output; --resume continues it
 func TestPauseAndResumeByTheUser(t *testing.T) {
 	current := setup(t)
 	started, id := current.runningSleep(t, "30.511")
@@ -86,7 +82,6 @@ func TestPauseAndResumeByTheUser(t *testing.T) {
 	}
 }
 
-// plan 2.5: --stop <id> ends the run, which records it as stopped
 func TestStopByTheUserEndsTheRun(t *testing.T) {
 	current := setup(t)
 	started, id := current.runningSleep(t, "30.512")
@@ -116,7 +111,6 @@ func TestStopByTheUserEndsTheRun(t *testing.T) {
 	}
 }
 
-// critic 2.5: --stop of a paused run ends it, and its finished entry is no longer paused
 func TestStopOfAPausedRunEndsItWithoutThePause(t *testing.T) {
 	current := setup(t)
 	started, id := current.runningSleep(t, "30.518")
@@ -135,7 +129,6 @@ func TestStopOfAPausedRunEndsItWithoutThePause(t *testing.T) {
 	}
 }
 
-// plan 2.5: control of an id no active run has
 func TestControlOfAnUnknownRunFails(t *testing.T) {
 	current := setup(t)
 	for _, option := range []string{"--pause", "--resume", "--stop"} {
@@ -147,7 +140,6 @@ func TestControlOfAnUnknownRunFails(t *testing.T) {
 	}
 }
 
-// plan 2.5: resume of a running run and pause of a paused one are refused
 func TestControlOfARunInTheWrongStateFails(t *testing.T) {
 	current := setup(t)
 	_, id := current.runningSleep(t, "30.513")
@@ -164,7 +156,6 @@ func TestControlOfARunInTheWrongStateFails(t *testing.T) {
 	current.output(t, t.TempDir(), "--resume", id)
 }
 
-// bin/test_heavy_queue_order.py:130, :163, :177: forward of #2, #1 and a place nobody waits at
 func TestForwardOfTheFirstPlacesOfTheQueue(t *testing.T) {
 	current := setup(t)
 	killMarked(t, "30.514", "30.515", "30.516")
@@ -199,7 +190,6 @@ func TestForwardOfTheFirstPlacesOfTheQueue(t *testing.T) {
 	}
 }
 
-// bin/test_heavy_queue_order.py:188
 func TestForwardWithoutANumericPositionIsAUsageError(t *testing.T) {
 	current := setup(t)
 	for _, arguments := range [][]string{{"--forward"}, {"--forward", "x"}, {"--forward", "-1"}, {"--forward", "+2"}} {
@@ -211,8 +201,6 @@ func TestForwardWithoutANumericPositionIsAUsageError(t *testing.T) {
 	}
 }
 
-// bin/test_heavy.py:226: a queue nobody used yet is free in both forms; EC-2: the text names the unmeasured VM
-// (unmeasured)
 func TestStatusOfAFreeQueue(t *testing.T) {
 	current := setup(t)
 	testkit.FakeProgram(t, current.fakes, "docker", "exit 1")
@@ -226,7 +214,6 @@ func TestStatusOfAFreeQueue(t *testing.T) {
 	}
 }
 
-// bin/test_heavy.py:210 through the daemon: one aligned line per run with its id and memory
 func TestStatusTextOfARunningRun(t *testing.T) {
 	current := setup(t)
 	testkit.FakeProgram(t, current.fakes, "docker", "exit 1")

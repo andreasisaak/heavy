@@ -12,8 +12,6 @@ import (
 	"github.com/andreasisaak/heavy/internal/testkit"
 )
 
-// heavy-37 2026-11-08: Claude Code ends a stopped task together with every process below it by parent pid, so a
-// daemon that stays the child of the heavy that started it ends with that heavy's monitor, run or session
 func TestTheDaemonIsNoChildOfTheHeavyThatStartsIt(t *testing.T) {
 	state := testkit.StateDir(t)
 	t.Cleanup(func() { stopDaemon(t, state) })

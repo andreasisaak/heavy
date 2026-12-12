@@ -12,7 +12,6 @@ import (
 
 var described = time.Unix(1_800_000_000, 0)
 
-// hooks/heavy_queue.py:66: a run as the guard and the stop hook name it, its minutes rounded down
 func TestDescribeNamesTheRunAndItsMinutes(t *testing.T) {
 	long := strings.Repeat("ä", 61)
 	cases := map[string]struct {
@@ -31,7 +30,6 @@ func TestDescribeNamesTheRunAndItsMinutes(t *testing.T) {
 	}
 }
 
-// V12: the open runs of a session are its waiting, running and paused runs, by the session id the daemon recorded
 func TestOwnRunsAreTheOpenRunsOfTheSession(t *testing.T) {
 	runs := []protocol.RunStatus{
 		{ID: "a", State: "running", Session: "s1"}, {ID: "b", State: "paused", Session: "s1"}, {ID: "c", State: "waiting", Session: "s1"},

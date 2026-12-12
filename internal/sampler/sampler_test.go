@@ -62,7 +62,6 @@ func TestSeriesDropsValuesOlderThanThirtyMinutes(t *testing.T) {
 		series.Add(start.Add(time.Duration(second)*time.Second), float64(second))
 	}
 
-	// the 31 values from 60 to 1860 remain; with the dropped 0 the mean would be 930
 	got := series.Mean(time.Hour)
 
 	if got != 960 {

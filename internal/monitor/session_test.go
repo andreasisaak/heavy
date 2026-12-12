@@ -13,7 +13,6 @@ import (
 	"github.com/andreasisaak/heavy/internal/sessions"
 )
 
-// plan 5.1: the registered Claude Code PID two levels above the monitor names the session it subscribes for
 func TestMonitorFindsTheRegisteredSessionTwoLevelsUp(t *testing.T) {
 	fixture := newFixture(t)
 	fixture.register(t, claudePID, "s-1", "/w/app")
@@ -30,7 +29,6 @@ func TestMonitorFindsTheRegisteredSessionTwoLevelsUp(t *testing.T) {
 	}
 }
 
-// G9: the registration may appear a moment after the monitor starts, so the monitor looks again until it does
 func TestMonitorWaitsForARegistrationThatAppearsLater(t *testing.T) {
 	fixture := newFixture(t)
 	fixture.deps.RetryPause = 20 * time.Millisecond
@@ -44,7 +42,6 @@ func TestMonitorWaitsForARegistrationThatAppearsLater(t *testing.T) {
 	run.stop(t)
 }
 
-// plan 5.1: without a registration among the ancestors after FindFor, Run ends with the error that names the PID
 func TestMonitorWithoutARegisteredAncestorEndsWithTheError(t *testing.T) {
 	fixture := newFixture(t)
 	fixture.deps.FindFor = 150 * time.Millisecond
@@ -72,7 +69,6 @@ func TestMonitorWithoutARegisteredAncestorEndsWithTheError(t *testing.T) {
 	}
 }
 
-// the walk stops at PID 1: it is never taken for Claude Code, even under that name and with a registration
 func TestMonitorDoesNotTakePIDOneForClaudeCode(t *testing.T) {
 	fixture := newFixture(t)
 	fixture.deps.FindFor = 50 * time.Millisecond
@@ -88,7 +84,6 @@ func TestMonitorDoesNotTakePIDOneForClaudeCode(t *testing.T) {
 	}
 }
 
-// a failed process lookup ends Run with its error at once instead of hiding it behind the search
 func TestMonitorWhoseProcessLookupFailsEndsWithThatError(t *testing.T) {
 	fixture := newFixture(t)
 	fixture.deps.Process = tree{monitorPID: {Parent: 50, Program: "heavy"}}.process
@@ -100,7 +95,6 @@ func TestMonitorWhoseProcessLookupFailsEndsWithThatError(t *testing.T) {
 	}
 }
 
-// a registration that is not valid JSON is a real error, not a missing one
 func TestMonitorWithABrokenRegistrationEndsWithTheReadError(t *testing.T) {
 	fixture := newFixture(t)
 	path := sessions.Path(fixture.state, claudePID)
@@ -119,7 +113,6 @@ func TestMonitorWithABrokenRegistrationEndsWithTheReadError(t *testing.T) {
 	}
 }
 
-// a registration that cannot be read is a real error, not a missing one
 func TestMonitorWithAnUnreadableRegistrationEndsWithTheReadError(t *testing.T) {
 	fixture := newFixture(t)
 	path := sessions.Path(fixture.state, claudePID)
@@ -135,7 +128,6 @@ func TestMonitorWithAnUnreadableRegistrationEndsWithTheReadError(t *testing.T) {
 	}
 }
 
-// the end of the context while the monitor still looks for its session ends Run without an error
 func TestMonitorStoppedWhileLookingEndsWithoutAnError(t *testing.T) {
 	fixture := newFixture(t)
 	fixture.deps.RetryPause = 20 * time.Millisecond
@@ -154,7 +146,6 @@ func TestMonitorStoppedWhileLookingEndsWithoutAnError(t *testing.T) {
 	}
 }
 
-// with --session the monitor looks up no parents and subscribes for that session
 func TestMonitorWithASessionSubscribesForItWithoutParents(t *testing.T) {
 	fixture := newFixture(t)
 	fixture.deps.Session = "s-9"

@@ -140,7 +140,6 @@ func TestASlotFileThatCannotBeOpenedIsAnError(t *testing.T) {
 	}
 }
 
-// A slot file another daemon has just created, not yet opened to every user, counts as taken: that daemon locks it.
 func TestASlotFileNotYetOpenToThisUserCountsAsTaken(t *testing.T) {
 	if os.Geteuid() == 0 {
 		t.Skip("root opens every file")

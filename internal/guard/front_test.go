@@ -5,7 +5,6 @@ import (
 	"testing"
 )
 
-// test_heavy_guard.py:104
 func TestForegroundMakeCiInAWorktreeRunsQueuedInTheBackground(t *testing.T) {
 	_, worktree := listed(t)
 
@@ -15,7 +14,6 @@ func TestForegroundMakeCiInAWorktreeRunsQueuedInTheBackground(t *testing.T) {
 	check(t, "answer", got, rewrite(rewritten(command), contextOf("`make ci`", inFront+" and sent the command to the background", free, command)))
 }
 
-// test_heavy_guard.py:127
 func TestContextNamesTheRunAhead(t *testing.T) {
 	_, worktree := listed(t)
 	current := newWorld(t).withQueue(runOf("running", 1_800_000_000-60, "/sites/other", "make test"))
@@ -27,7 +25,6 @@ func TestContextNamesTheRunAhead(t *testing.T) {
 	check(t, "answer", got, rewrite(rewritten(command), contextOf("`make ci`", inFront+" and sent the command to the background", status, command)))
 }
 
-// test_heavy_guard.py:153
 func TestBackgroundCommandKeepsItsLoggingAndOnlyGainsHeavy(t *testing.T) {
 	main, _ := listed(t)
 	command := `set -o pipefail; make ci 2>&1 | tee /tmp/ci.log; exit_status=$?; echo "ci $exit_status"; exit $exit_status`
@@ -37,7 +34,6 @@ func TestBackgroundCommandKeepsItsLoggingAndOnlyGainsHeavy(t *testing.T) {
 	check(t, "updated input", got, rewritten(`set -o pipefail; `+fakeHeavy+` make ci 2>&1 | tee /tmp/ci.log; exit_status=$?; echo "ci $exit_status"; exit $exit_status`))
 }
 
-// test_heavy_guard.py:162
 func TestHeavyGoesRightInFrontOfTheHeavyCommand(t *testing.T) {
 	_, worktree := listed(t)
 	for _, current := range []struct{ command, expected string }{
@@ -51,7 +47,6 @@ func TestHeavyGoesRightInFrontOfTheHeavyCommand(t *testing.T) {
 	}
 }
 
-// test_heavy_guard.py:176
 func TestMakeDirectoryOptionNamesTheProject(t *testing.T) {
 	_, worktree := listed(t)
 	elsewhere := temporaryDirectory(t)
@@ -61,7 +56,6 @@ func TestMakeDirectoryOptionNamesTheProject(t *testing.T) {
 	check(t, "updated input", got, rewritten(queued(fakeHeavy+" --directory "+worktree+" make -C "+worktree+" ci")))
 }
 
-// test_heavy_guard.py:184
 func TestCdBeforeTheCommandNamesTheProject(t *testing.T) {
 	_, worktree := listed(t)
 	elsewhere := temporaryDirectory(t)
@@ -71,7 +65,6 @@ func TestCdBeforeTheCommandNamesTheProject(t *testing.T) {
 	check(t, "updated input", got, rewritten(queued("cd "+worktree+" && "+fakeHeavy+" make test")))
 }
 
-// test_heavy_guard.py:224
 func TestHeavyGoesAfterTheShellKeywordsInFrontOfTheCommand(t *testing.T) {
 	_, worktree := listed(t)
 	for _, command := range []string{
@@ -90,7 +83,6 @@ func TestHeavyGoesAfterTheShellKeywordsInFrontOfTheCommand(t *testing.T) {
 	}
 }
 
-// test_heavy_guard.py:242
 func TestForegroundCommandSentToTheBackgroundByTheShellStaysValid(t *testing.T) {
 	_, worktree := listed(t)
 
@@ -99,7 +91,6 @@ func TestForegroundCommandSentToTheBackgroundByTheShellStaysValid(t *testing.T) 
 	check(t, "updated input", got, rewritten("{ "+fakeHeavy+` make ci & }; exit_status=$?; echo "heavy $exit_status"; exit $exit_status`))
 }
 
-// test_heavy_guard.py:322
 func TestHeavyGoesInFrontOfWrappersAndShellStrings(t *testing.T) {
 	_, worktree := listed(t)
 	for _, command := range []string{"bash -c 'make ci'", "nice make ci", "nice -n 10 make ci", "timeout 900 make ci", "timeout -s KILL 15m make ci", "env FULL=1 make ci"} {
@@ -109,7 +100,6 @@ func TestHeavyGoesInFrontOfWrappersAndShellStrings(t *testing.T) {
 	}
 }
 
-// test_heavy_guard.py:787
 func TestListedCommandBehindHeavyGetsNoSecondHeavy(t *testing.T) {
 	_, worktree := listed(t)
 
@@ -118,7 +108,6 @@ func TestListedCommandBehindHeavyGetsNoSecondHeavy(t *testing.T) {
 	check(t, "updated input", got, rewritten(fakeHeavy+" make ci"))
 }
 
-// test_heavy_guard.py:906
 func TestSingleHeavyCommandNextToOtherWorkStillQueuesAlone(t *testing.T) {
 	_, worktree := listed(t)
 

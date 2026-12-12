@@ -9,15 +9,11 @@ import (
 	"strings"
 )
 
-// Switch is the personal entry of one main checkout: whether its .heavy.json counts, and commands added to it.
 type Switch struct {
 	Enabled  bool
 	Commands []Entry
 }
 
-// Personal is the personal list: switches keyed by resolved main checkout, and the load thresholds. Warnings name
-// what heavy left out of the file; Broken says that a value or the file itself could not be used, which a key
-// heavy does not know alone does not.
 type Personal struct {
 	Projects map[string]Switch
 	Load     Load
@@ -25,7 +21,6 @@ type Personal struct {
 	Broken   bool
 }
 
-// PersonalPath is the path of the personal list in the home directory.
 func PersonalPath() (string, error) {
 	home, err := os.UserHomeDir()
 	if err != nil {
@@ -34,8 +29,6 @@ func PersonalPath() (string, error) {
 	return filepath.Join(home, ".config", "heavy", "config.json"), nil
 }
 
-// LoadPersonal reads the personal list as far as it can be read; no file switches nothing and keeps the default
-// thresholds. The list never fails a call: what heavy does not know or cannot use is in Warnings.
 func LoadPersonal(path string) Personal {
 	personal := Personal{Projects: map[string]Switch{}, Load: DefaultLoad()}
 	if _, err := os.Stat(path); errors.Is(err, fs.ErrNotExist) {
@@ -57,7 +50,6 @@ func LoadPersonal(path string) Personal {
 	return personal
 }
 
-// decodeProjects reads the switches of the "projects" section into switches, keyed by resolved main checkout.
 func decodeProjects(raw json.RawMessage, switches map[string]Switch, n *notes) {
 	projects, isObject := decodeObject(raw)
 	if !isObject {
@@ -71,7 +63,6 @@ func decodeProjects(raw json.RawMessage, switches map[string]Switch, n *notes) {
 	}
 }
 
-// decodeSwitch reads the entry of one project; one heavy cannot use is noted and left out.
 func decodeSwitch(raw json.RawMessage, where string, n *notes) (Switch, bool) {
 	fields, isObject := decodeObject(raw)
 	if !isObject {
@@ -95,7 +86,6 @@ func decodeSwitch(raw json.RawMessage, where string, n *notes) (Switch, bool) {
 	return current, true
 }
 
-// expandHome replaces a leading ~ with the home directory, as os.path.expanduser did.
 func expandHome(path string) string {
 	if path != "~" && !strings.HasPrefix(path, "~/") {
 		return path

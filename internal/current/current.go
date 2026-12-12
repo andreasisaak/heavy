@@ -1,7 +1,3 @@
-// Package current keeps $STATE/current, a link to the plugin folder of the newest heavy on this machine. The
-// SessionStart hook puts $STATE/current/shims in front of PATH: a path without a version in it, so a session that
-// runs over an update of heavy reaches the shims of the new version without a restart. The plugin folder itself
-// carries the version in its path (…/cache/heavy/heavy/<version>), and a session never gets a new PATH.
 package current
 
 import (
@@ -16,17 +12,11 @@ import (
 	"github.com/andreasisaak/heavy/internal/protocol"
 )
 
-// Shims is the shims folder behind the link.
 func Shims(state string) string {
 	return filepath.Join(state, "current", "shims")
 }
 
-// Point lets the link name the plugin folder root when root holds a newer heavy than the folder the link names,
-// when the link names no plugin folder any more, or, at a session start, when root holds another build of the
-// same version. An older heavy never takes the link back, and a hook that runs with every call (starting false)
-// takes it only for a newer version, so two builds of one version do not take it from each other call by call.
 func Point(state, root string, starting bool) error {
-	// A heavy outside a plugin folder, such as one built for a test, has no shims to offer.
 	if _, err := os.Stat(filepath.Join(root, "shims")); err != nil {
 		return nil
 	}
@@ -53,17 +43,12 @@ func Point(state, root string, starting bool) error {
 	if err != nil {
 		return replace(state, link, root)
 	}
-	installed := ""
-	if starting {
-		installed = mine.Stamp
-	}
-	if mine.Newer(theirs, installed) {
+	if mine.NewerVersion(theirs) || (starting && mine.RebuildOf(theirs)) {
 		return replace(state, link, root)
 	}
 	return nil
 }
 
-// replace puts the link in place in one step, so a shell that looks a program up never finds the path without it.
 func replace(state, link, root string) error {
 	if err := os.MkdirAll(state, 0o700); err != nil {
 		return fmt.Errorf("heavy: creating the state directory %s: %w", state, err)

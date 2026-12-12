@@ -11,7 +11,6 @@ import (
 	"testing"
 )
 
-// runStart starts build.sh session-start with the hook input on stdin and CLAUDE_ENV_FILE set.
 func (p *pluginRoot) runStart(t *testing.T, input, envFile string, environment ...string) outcome {
 	t.Helper()
 	command := exec.Command("/bin/sh", filepath.Join(p.root, "hooks", "build.sh"), "session-start")
@@ -32,8 +31,6 @@ func (p *pluginRoot) runStart(t *testing.T, input, envFile string, environment .
 
 const startInput = `{"session_id":"5968af83-2137-45a0-b3d2-6d3a974c6814","hook_event_name":"SessionStart","source":"startup"}`
 
-// probe 2026-11-08: Claude Code takes the environment of an interactive session when it starts its monitors, not
-// when the hooks end, so a session that waits for the first build writes the shims and its id before the build
 func TestBuildScriptWritesTheSessionEnvironmentBeforeTheFirstBuild(t *testing.T) {
 	plugin := newPluginRoot(t)
 	envFile := filepath.Join(t.TempDir(), "env.sh")
@@ -66,8 +63,6 @@ func TestBuildScriptWritesTheSessionEnvironmentBeforeTheFirstBuild(t *testing.T)
 	}
 }
 
-// Without HEAVY_STATE_DIRECTORY the link lies in ~/.cache/heavy, and build.sh leaves a link that is there: the hook
-// of the built heavy compares the versions and turns it.
 func TestBuildScriptLeavesALinkToAnotherHeavyToTheHook(t *testing.T) {
 	plugin := newPluginRoot(t)
 	envFile, home, other := filepath.Join(t.TempDir(), "env.sh"), t.TempDir(), t.TempDir()
@@ -92,7 +87,6 @@ func TestBuildScriptLeavesALinkToAnotherHeavyToTheHook(t *testing.T) {
 	}
 }
 
-// with a binary of an earlier build, its hook writes the environment first and the changed sources build after it
 func TestBuildScriptRunsTheHookOfTheLastBuildBeforeARebuild(t *testing.T) {
 	plugin := newPluginRoot(t)
 	plugin.run(t, plugin.path, "session-start")
@@ -104,8 +98,6 @@ func TestBuildScriptRunsTheHookOfTheLastBuildBeforeARebuild(t *testing.T) {
 	got := plugin.runStart(t, startInput, filepath.Join(t.TempDir(), "env.sh"))
 
 	ran, err := os.ReadFile(order)
-	// heavy-37 2026-11-08: the hook runs as a child of build.sh now, so build.sh names the PID of Claude Code, its
-	// own parent, here the test
 	if want := fmt.Sprintf("ran --hook session-start claude=%d\nbuild\nbuild\n", os.Getpid()); err != nil || string(ran) != want {
 		t.Fatalf("order = %q, %v; want %q: the hook with the Claude PID, then both builds", ran, err, want)
 	}

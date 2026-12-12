@@ -18,9 +18,6 @@ import (
 	"github.com/andreasisaak/heavy/internal/protocol"
 )
 
-// runGuardHook is `heavy --hook guard`, the PreToolUse hook for Bash: it reads the hook input on stdin and writes
-// the answer of internal/guard to stdout. The queue comes from a running daemon, and the hook starts none: without
-// a daemon the queue is free. An error before the guard runs denies the call (design G15).
 func runGuardHook(stdin io.Reader, stdout, stderr io.Writer) int {
 	dependencies, err := guardDependencies(stderr)
 	if err == nil {
@@ -53,8 +50,6 @@ func guardDependencies(stderr io.Writer) (guard.Dependencies, error) {
 		return guard.Dependencies{}, err
 	}
 	logger := slog.New(slog.NewTextHandler(stderr, &slog.HandlerOptions{Level: slog.LevelWarn}))
-	// The hook runs with every Bash call of every session, so the first call after an update turns the link to the
-	// shims to this heavy, also for the sessions that started before it. A link that cannot be set stops no call.
 	if err := current.Point(state, filepath.Dir(filepath.Dir(binary)), false); err != nil {
 		logger.Warn("the link to the shims stays as it is", "error", err)
 	}

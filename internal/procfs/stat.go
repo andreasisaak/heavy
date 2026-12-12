@@ -1,35 +1,61 @@
-// Package procfs reads the per-process files of a Linux /proc that more than one package needs.
 package procfs
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
 )
 
-// Stat is /proc/<pid>/stat: the name of the program as the kernel keeps it, and the fields after it, so Fields[0]
-// is the state (field 3 of proc(5)), Fields[1] the parent and Fields[2] the process group. Raw is the whole file,
-// for the error message of a caller that misses a field; a file without a name in parentheses has no fields.
+const (
+	firstFieldAfterName = 3
+	parentField         = 4
+	processGroupField   = 5
+	startTicksField     = 22
+)
+
 type Stat struct {
-	Path   string
-	Raw    string
-	Name   string
-	Fields []string
+	Name            string
+	path            string
+	raw             string
+	fieldsAfterName []string
 }
 
-// ReadStat reads the stat file of a process. The name may hold spaces and parentheses, so it ends at the last
-// closing parenthesis. A process that ended gives the error of os.ReadFile, fs.ErrNotExist.
+// The name may hold spaces and parentheses, so it ends at the last closing parenthesis.
 func ReadStat(root string, pid int) (Stat, error) {
 	path := filepath.Join(root, strconv.Itoa(pid), "stat")
 	content, err := os.ReadFile(path)
 	if err != nil {
 		return Stat{}, err
 	}
-	stat := Stat{Path: path, Raw: string(content)}
-	open, end := strings.IndexByte(stat.Raw, '('), strings.LastIndexByte(stat.Raw, ')')
+	stat := Stat{path: path, raw: string(content)}
+	open, end := strings.IndexByte(stat.raw, '('), strings.LastIndexByte(stat.raw, ')')
 	if open >= 0 && end > open {
-		stat.Name, stat.Fields = stat.Raw[open+1:end], strings.Fields(stat.Raw[end+1:])
+		stat.Name, stat.fieldsAfterName = stat.raw[open+1:end], strings.Fields(stat.raw[end+1:])
 	}
 	return stat, nil
+}
+
+func (stat Stat) Parent() (int, error) {
+	parent, err := stat.integer(parentField, "the parent", strconv.IntSize)
+	return int(parent), err
+}
+
+func (stat Stat) ProcessGroup() (int, error) {
+	group, err := stat.integer(processGroupField, "the process group", strconv.IntSize)
+	return int(group), err
+}
+
+func (stat Stat) StartTicksSinceBoot() (int64, error) {
+	return stat.integer(startTicksField, "the start in ticks since boot", 64)
+}
+
+func (stat Stat) integer(field int, meaning string, bits int) (int64, error) {
+	if index := field - firstFieldAfterName; index < len(stat.fieldsAfterName) {
+		if value, err := strconv.ParseInt(stat.fieldsAfterName[index], 10, bits); err == nil {
+			return value, nil
+		}
+	}
+	return 0, fmt.Errorf("heavy: %s: expected %s as field %d of proc(5), got %q", stat.path, meaning, field, stat.raw)
 }

@@ -7,7 +7,6 @@ import (
 	"github.com/andreasisaak/heavy/internal/daemon"
 )
 
-// plan 4.1/4.3: hooks and shims read the queue of a running daemon and start none
 func TestStatusIfRunningReadsTheQueueOfARunningDaemonOnly(t *testing.T) {
 	e := setup(t)
 	options := daemon.ConnectOptions{StateDirectory: e.state}

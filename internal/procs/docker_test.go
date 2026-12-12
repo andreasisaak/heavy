@@ -13,7 +13,6 @@ import (
 	"github.com/andreasisaak/heavy/internal/testkit"
 )
 
-// dockerProgram writes a fake docker that logs its calls and answers ps and inspect with the given output.
 func dockerProgram(t *testing.T, ps, inspect string) (*procs.SystemDocker, string) {
 	t.Helper()
 	folder := t.TempDir()
@@ -30,7 +29,6 @@ esac`
 	return procs.NewSystemDocker(program, 2*time.Second, 30*time.Second, func() time.Time { return listedAt }), log
 }
 
-// listedAt is the time of every listing in the tests that do not move the clock.
 var listedAt = time.Date(2026, 11, 9, 12, 0, 0, 0, time.UTC)
 
 func calls(t *testing.T, log string) []string {
@@ -111,8 +109,6 @@ func TestSystemDockerPausesAndUnpausesByName(t *testing.T) {
 	}
 }
 
-// probe 2026-11-08: a container that ends between docker ps and docker inspect fails the inspect; the list is taken
-// again once
 func TestSystemDockerListsAgainWhenAContainerEndsMeanwhile(t *testing.T) {
 	marker := filepath.Join(t.TempDir(), "inspected")
 	inspect := `if [ -f ` + marker + ` ]; then printf 'c1\t/db\t/work\t2026-11-08T00:59:01Z\tfalse\n'; else touch ` + marker + `; echo "error: no such object: c9" >&2; exit 1; fi`
@@ -126,8 +122,6 @@ func TestSystemDockerListsAgainWhenAContainerEndsMeanwhile(t *testing.T) {
 	}
 }
 
-// steppingDocker is a fake docker whose ps prints the file ps, so a test changes the containers between two listings,
-// and whose inspect answers for each id it gets from the file inspect-<id>.
 func steppingDocker(t *testing.T, clock *time.Time) (*procs.SystemDocker, string, string) {
 	t.Helper()
 	folder := t.TempDir()
@@ -159,8 +153,6 @@ func listing(t *testing.T, folder, ps string) {
 	}
 }
 
-// 2026-11-09: under load 30, docker inspect over the 70 containers of the machine took longer than 5 s 60 times in
-// a night, and the run's memory in the VM went unmeasured; a listing inspects only the containers it has not seen
 func TestSystemDockerInspectsOnlyTheContainersItHasNotSeen(t *testing.T) {
 	clock := listedAt
 	docker, folder, log := steppingDocker(t, &clock)
@@ -186,7 +178,6 @@ func TestSystemDockerInspectsOnlyTheContainersItHasNotSeen(t *testing.T) {
 	}
 }
 
-// a container restarted under its id gets a new start; each container is inspected again after 30 s
 func TestSystemDockerInspectsEveryContainerAgainAfterThirtySeconds(t *testing.T) {
 	clock := listedAt
 	docker, folder, log := steppingDocker(t, &clock)

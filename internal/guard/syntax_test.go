@@ -8,7 +8,6 @@ import (
 	"testing"
 )
 
-// test_heavy_guard.py:250
 func TestEveryRewriteIsValidBash(t *testing.T) {
 	_, worktree := listed(t)
 	for _, command := range []string{

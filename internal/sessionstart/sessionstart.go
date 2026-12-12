@@ -1,7 +1,3 @@
-// Package sessionstart is `heavy --hook session-start` (FR-35): it puts the shims in front of PATH and exports the
-// session id through CLAUDE_ENV_FILE, points the link to the shims at this heavy, registers the session for its monitor (design G9) and generates the herdr
-// plugin of this heavy in CLAUDE_PLUGIN_DATA (design G12). Its stdout becomes context for Claude, so it writes
-// nothing there.
 package sessionstart
 
 import (
@@ -19,30 +15,21 @@ import (
 	"github.com/andreasisaak/heavy/internal/shell"
 )
 
-// Dependencies are what the hook reads and writes besides its input.
 type Dependencies struct {
-	// EnvFile is CLAUDE_ENV_FILE, "" when Claude Code did not set it.
-	EnvFile string
-	// Root is the plugin folder of this heavy; the shims on PATH lie behind the link $STATE/current, which the hook
-	// points at Root (internal/current).
+	EnvFile        string
 	Root           string
 	StateDirectory string
-	// ClaudePID is the PID of Claude Code, named by hooks/build.sh (HEAVY_CLAUDE_PID).
-	ClaudePID int
-	// Alive reports whether a process lives; the registrations of ended Claude Code processes other than ClaudePID go.
-	Alive func(pid int) bool
-	Now   func() time.Time
-	// HerdrPlugin is the herdr plugin of this heavy, with Data "" when Claude Code did not set CLAUDE_PLUGIN_DATA.
-	HerdrPlugin herdr.Plugin
+	ClaudePID      int
+	Alive          func(pid int) bool
+	Now            func() time.Time
+	HerdrPlugin    herdr.Plugin
 }
 
-// input is the part of the SessionStart input the hook reads; Claude Code sends more fields, which it ignores.
 type input struct {
 	SessionID string `json:"session_id"`
 	Cwd       string `json:"cwd"`
 }
 
-// Run handles one session start and returns the exit status; notes and errors go to stderr.
 func Run(stdin io.Reader, stdout, stderr io.Writer, deps Dependencies) int {
 	raw, err := io.ReadAll(stdin)
 	if err != nil {
@@ -59,7 +46,6 @@ func Run(stdin io.Reader, stdout, stderr io.Writer, deps Dependencies) int {
 		return 1
 	}
 	retired := retireEarlierShims(deps, stderr)
-	// A link that cannot be set leaves the shims of the heavy it names; the session is registered all the same.
 	pointed := current.Point(deps.StateDirectory, deps.Root, true)
 	if pointed != nil {
 		fmt.Fprintln(stderr, pointed)
@@ -71,7 +57,6 @@ func Run(stdin io.Reader, stdout, stderr io.Writer, deps Dependencies) int {
 	if pointed != nil || !retired {
 		return 1
 	}
-	// The own registration stays whatever Alive says: its Claude Code started this hook.
 	kept := func(pid int) bool { return pid == deps.ClaudePID || deps.Alive(pid) }
 	if _, err := sessions.Prune(deps.StateDirectory, kept); err != nil {
 		fmt.Fprintln(stderr, err)
@@ -88,8 +73,6 @@ func Run(stdin io.Reader, stdout, stderr io.Writer, deps Dependencies) int {
 	return 0
 }
 
-// writeEnvironment puts the shims in front of PATH and HEAVY_SESSION into CLAUDE_ENV_FILE; without one it notes
-// on stderr that only the hook queues.
 func writeEnvironment(start input, deps Dependencies, stderr io.Writer) error {
 	if deps.EnvFile == "" {
 		fmt.Fprintln(stderr, "heavy: CLAUDE_ENV_FILE is not set, so the shims stay off PATH and only the PreToolUse hook queues heavy calls")
@@ -108,7 +91,6 @@ func writeEnvironment(start input, deps Dependencies, stderr io.Writer) error {
 	return nil
 }
 
-// register writes the session with its working directory and main checkout under the PID of Claude Code.
 func register(start input, deps Dependencies) error {
 	checkout := start.Cwd
 	if found, inside, err := lists.FindCheckout(start.Cwd); err != nil {

@@ -13,7 +13,6 @@ const (
 	costRunning = "Stopping it throws away the minutes it has run and makes room for the next run."
 )
 
-// cost is what stopping the runs throws away: the minutes of one that has started, else the places in the queue.
 func cost(runs []protocol.RunStatus) string {
 	for _, run := range runs {
 		if run.State != "waiting" {

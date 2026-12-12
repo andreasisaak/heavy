@@ -15,10 +15,8 @@ import (
 	"github.com/andreasisaak/heavy/internal/helper"
 )
 
-// maxAnswer is the longest answer line of the helper.
 const maxAnswer = 4 << 20
 
-// helperProcess is the docker run of the helper with its pipes.
 type helperProcess struct {
 	command *exec.Cmd
 	input   io.WriteCloser
@@ -54,7 +52,6 @@ func startHelper(command *exec.Cmd) (*helperProcess, error) {
 	return running, nil
 }
 
-// ask sends one request and waits for its answer within the timeout.
 func (p *helperProcess) ask(request helper.Request, timeout time.Duration) (helper.Response, error) {
 	encoded, err := json.Marshal(request)
 	if err != nil {
@@ -80,7 +77,6 @@ func (p *helperProcess) ask(request helper.Request, timeout time.Duration) (help
 	}
 }
 
-// ended describes a helper that went away, with what it wrote to stderr.
 func (p *helperProcess) ended(timeout time.Duration) error {
 	select {
 	case <-p.done:
@@ -92,7 +88,6 @@ func (p *helperProcess) ended(timeout time.Duration) error {
 	return errors.New("heavy: the helper in the VM ended")
 }
 
-// close ends the input and reports whether the helper ended within the timeout.
 func (p *helperProcess) close(timeout time.Duration) bool {
 	_ = p.input.Close()
 	select {
@@ -103,7 +98,6 @@ func (p *helperProcess) close(timeout time.Duration) bool {
 	}
 }
 
-// kill ends the docker run of the helper and waits for it within the timeout.
 func (p *helperProcess) kill(timeout time.Duration) {
 	_ = p.command.Process.Kill()
 	select {
@@ -112,7 +106,6 @@ func (p *helperProcess) kill(timeout time.Duration) {
 	}
 }
 
-// sharedBuffer collects stderr of the helper for its error messages.
 type sharedBuffer struct {
 	mutex  sync.Mutex
 	buffer bytes.Buffer

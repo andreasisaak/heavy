@@ -15,14 +15,11 @@ import (
 	"github.com/andreasisaak/heavy/internal/testkit"
 )
 
-// pluginRoot is a copy of the plugin parts build.sh reads: hooks/build.sh, go.mod, go.sum and one Go file, with a
-// fake go first on PATH that counts its builds and writes a bin/heavy that names the arguments it got.
 type pluginRoot struct {
-	root  string
-	count string
-	path  string
-	fakes string
-	// shellOptions go to /bin/sh in front of build.sh, such as -x for a trace of a run.
+	root         string
+	count        string
+	path         string
+	fakes        string
 	shellOptions []string
 }
 
@@ -59,14 +56,11 @@ if [ -f `+fakes+`/fail ]; then echo "internal/x/x.go:1:1: syntax error" >&2; exi
 echo build >> `+count+`
 printf '#!/bin/sh\necho "ran $* claude=$HEAVY_CLAUDE_PID" >> `+fakes+`/order\necho "heavy built for %s got $*"\n' "${GOOS:-host}" > "$out"
 chmod +x "$out"`)
-	// The system of the tests is a Mac with Apple silicon unless a test says otherwise, whatever machine runs them.
 	testkit.FakeProgram(t, fakes, "uname", `case "$1" in -m) echo arm64 ;; *) echo Darwin ;; esac`)
-	// No release holds a build of the sources unless a test puts one there: curl fails like GitHub's 404.
 	testkit.FakeProgram(t, fakes, "curl", "exit 22")
 	return &pluginRoot{root: root, count: count, path: fakes + ":/usr/bin:/bin", fakes: fakes}
 }
 
-// newLinuxRoot is a plugin root on a machine whose uname says Linux.
 func newLinuxRoot(t *testing.T) *pluginRoot {
 	t.Helper()
 	plugin := newPluginRoot(t)
@@ -74,7 +68,6 @@ func newLinuxRoot(t *testing.T) *pluginRoot {
 	return plugin
 }
 
-// building is the note build.sh writes to stderr before a build.
 func (p *pluginRoot) building() string {
 	return "heavy: building bin/heavy and bin/heavy-linux with " + filepath.Join(p.fakes, "go") + "\n"
 }
@@ -101,13 +94,11 @@ func (p *pluginRoot) builds(t *testing.T) int {
 	return strings.Count(string(content), "build\n")
 }
 
-// run starts build.sh with the mode and returns its exit status, stdout and stderr.
 func (p *pluginRoot) run(t *testing.T, path, mode string) outcome {
 	t.Helper()
 	return p.runWith(t, path, mode)
 }
 
-// runWith is run with more variables in the environment.
 func (p *pluginRoot) runWith(t *testing.T, path, mode string, environment ...string) outcome {
 	t.Helper()
 	command := exec.Command("/bin/sh", append(p.shellOptions, filepath.Join(p.root, "hooks", "build.sh"), mode)...)
@@ -125,7 +116,6 @@ func (p *pluginRoot) runWith(t *testing.T, path, mode string, environment ...str
 	return outcome{exitStatus: status, stdout: stdout.String(), stderr: stderr.String()}
 }
 
-// plan 4.4 and FR-E1: without go on PATH build.sh ends with exit 1 and says how to get Go
 func TestBuildScriptWithoutGoSaysHowToGetIt(t *testing.T) {
 	plugin := newPluginRoot(t)
 
@@ -138,7 +128,6 @@ func TestBuildScriptWithoutGoSaysHowToGetIt(t *testing.T) {
 	}
 }
 
-// V15: a build that fails falls back to the binary of the last build, with the go output and a note on stderr
 func TestBuildScriptThatFailsRunsTheLastBuild(t *testing.T) {
 	plugin := newPluginRoot(t)
 	plugin.run(t, plugin.path, "session-start")
@@ -158,8 +147,6 @@ func TestBuildScriptThatFailsRunsTheLastBuild(t *testing.T) {
 	}
 }
 
-// V15 and G15: without any binary to run, a failed build blocks the tool call of a PreToolUse hook (exit 2) and
-// ends a session start or the monitor with exit 1
 func TestBuildScriptThatFailsWithoutABinaryBlocksTheToolCall(t *testing.T) {
 	failed := "internal/x/x.go:1:1: syntax error\nheavy: building heavy failed; the go output above says why\n"
 	for mode, status := range map[string]int{"guard": 2, "stop": 2, "session-start": 1, "monitor": 1} {
@@ -185,7 +172,6 @@ func TestBuildScriptThatFailsWithoutABinaryBlocksTheToolCall(t *testing.T) {
 	})
 }
 
-// a source changed while go builds is not stamped as built, so the next session start builds again
 func TestBuildScriptStampsTheSourcesItBuilt(t *testing.T) {
 	plugin := newPluginRoot(t)
 	write(t, filepath.Join(plugin.fakes, "during"), "echo '// edited during the build' >> "+filepath.Join(plugin.root, "internal", "x", "x.go")+
@@ -199,7 +185,6 @@ func TestBuildScriptStampsTheSourcesItBuilt(t *testing.T) {
 	}
 }
 
-// plan 4.4: a missing binary is built, both builds land in bin/, the stamp is written, and the hook runs
 func TestBuildScriptBuildsAMissingBinaryAndRunsTheHook(t *testing.T) {
 	plugin := newPluginRoot(t)
 
@@ -218,12 +203,8 @@ func TestBuildScriptBuildsAMissingBinaryAndRunsTheHook(t *testing.T) {
 	}
 }
 
-// plan 4.4: two session starts at once build once; both end with exit 0
 func TestBuildScriptBuildsOnceForTwoSessionsAtOnce(t *testing.T) {
 	plugin := newPluginRoot(t)
-	// Each session traces its commands (sh -x) into its stderr, shown when the test fails: on the Ubuntu runner of
-	// the CI both sessions built at once (2026-11-11). The traces of the pipelines mix into the lines of stderr,
-	// so the test counts the note about the build instead of comparing stderr as a whole.
 	plugin.shellOptions = []string{"-x"}
 	var group sync.WaitGroup
 	results := make([]outcome, 2)
@@ -238,7 +219,6 @@ func TestBuildScriptBuildsOnceForTwoSessionsAtOnce(t *testing.T) {
 
 	notes, hooks := 0, 0
 	for _, result := range results {
-		// The trace repeats the note behind "+ echo"; the note itself starts its line.
 		notes += strings.Count("\n"+result.stderr, "\n"+plugin.building())
 		if result.exitStatus == 0 && result.stdout == "heavy built for host got --hook session-start\n" {
 			hooks++
@@ -252,7 +232,6 @@ func TestBuildScriptBuildsOnceForTwoSessionsAtOnce(t *testing.T) {
 	}
 }
 
-// plan 4.4: a changed Go file rebuilds at the session start, not on a guard call
 func TestBuildScriptRebuildsAChangedSourceOnlyAtTheSessionStart(t *testing.T) {
 	plugin := newPluginRoot(t)
 	plugin.run(t, plugin.path, "session-start")
@@ -270,7 +249,6 @@ func TestBuildScriptRebuildsAChangedSourceOnlyAtTheSessionStart(t *testing.T) {
 	}
 }
 
-// G2: a lock left by a build that died does not hold up the next one
 func TestBuildScriptTakesOverALockOfADeadBuild(t *testing.T) {
 	plugin := newPluginRoot(t)
 	write(t, filepath.Join(plugin.root, "bin", ".build.lock", "pid"), "999999\n")
@@ -297,7 +275,6 @@ func TestBuildScriptRefusesAnUnknownMode(t *testing.T) {
 	}
 }
 
-// lockedRoot is a built plugin whose bin/heavy says whether the build lock exists while it runs.
 func lockedRoot(t *testing.T) (*pluginRoot, string) {
 	t.Helper()
 	plugin := newPluginRoot(t)
@@ -314,7 +291,6 @@ func lockedRoot(t *testing.T) (*pluginRoot, string) {
 	return plugin, lock
 }
 
-// G9: the monitor waits for a build that holds the lock, so it never starts the binary that build replaces
 func TestBuildScriptMonitorWaitsForARunningBuild(t *testing.T) {
 	plugin, lock := lockedRoot(t)
 	holder := exec.Command("/bin/sh", "-c", "sleep 1; /bin/rm '"+lock+"/pid'; rmdir '"+lock+"'")
@@ -333,7 +309,6 @@ func TestBuildScriptMonitorWaitsForARunningBuild(t *testing.T) {
 	}
 }
 
-// a lock whose holder died, or that names no holder for three rounds, does not hold the monitor up
 func TestBuildScriptMonitorDoesNotWaitForAStaleLock(t *testing.T) {
 	for name, pid := range map[string]string{"dead holder": "999999\n", "no holder": ""} {
 		t.Run(name, func(t *testing.T) {
@@ -356,8 +331,6 @@ func TestBuildScriptMonitorDoesNotWaitForAStaleLock(t *testing.T) {
 	}
 }
 
-// V24: the monitor may start before the SessionStart hook takes the build lock, so it checks the stamp too and
-// never runs the old binary for the whole session
 func TestBuildScriptRebuildsAChangedSourceForTheMonitorToo(t *testing.T) {
 	plugin := newPluginRoot(t)
 	plugin.run(t, plugin.path, "session-start")

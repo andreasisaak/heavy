@@ -15,7 +15,6 @@ import (
 	"time"
 )
 
-// holder is a `heavy <command>` client running in the background.
 type holder struct {
 	command *exec.Cmd
 	output  *lockedBuffer
@@ -39,8 +38,6 @@ func (b *lockedBuffer) String() string {
 	return b.data.String()
 }
 
-// start runs path with the arguments in directory and ends it with SIGTERM at the end of the test, which heavy
-// passes on to its command.
 func start(t *testing.T, path, directory string, environment []string, arguments ...string) *holder {
 	t.Helper()
 	command := exec.Command(path, arguments...)
@@ -86,8 +83,6 @@ func (h *holder) wait(t *testing.T) int {
 	}
 }
 
-// activeRun starts `heavy sleep <seconds>` in the project and returns its entry once the daemon reports it running,
-// and its client.
 func (f *fixture) activeRun(t *testing.T, seconds string) (entry, *holder) {
 	t.Helper()
 	client := start(t, f.heavy, f.project, f.environment(), "sleep", seconds)
@@ -104,7 +99,6 @@ func (f *fixture) activeRun(t *testing.T, seconds string) (entry, *holder) {
 	return found, client
 }
 
-// entry is one run of `heavy --status --json`.
 type entry struct {
 	State     string `json:"state"`
 	Directory string `json:"directory"`
@@ -138,7 +132,6 @@ func eventually(t *testing.T, description string, condition func() bool) {
 	}
 }
 
-// stopDaemon ends the daemon of the state directory, if one runs, and waits for its end.
 func stopDaemon(t *testing.T, state string) {
 	t.Helper()
 	content, err := os.ReadFile(filepath.Join(state, "daemon.lock"))

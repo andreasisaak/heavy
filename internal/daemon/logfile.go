@@ -6,10 +6,8 @@ import (
 	"sync"
 )
 
-// logLimit is the size at which daemon.log moves to daemon.log.1.
 const logLimit = 10 << 20
 
-// rotatingLog appends to daemon.log and moves it to daemon.log.1 before a write would take it over the limit.
 type rotatingLog struct {
 	mutex sync.Mutex
 	path  string
@@ -53,7 +51,6 @@ func (l *rotatingLog) Write(data []byte) (int, error) {
 	return written, rotation
 }
 
-// rotate moves the log aside; if that fails, the record goes into the current file, so none is lost.
 func (l *rotatingLog) rotate() error {
 	if err := os.Rename(l.path, l.path+".1"); err != nil {
 		return fmt.Errorf("heavy: moving %s to %s.1: %w", l.path, l.path, err)

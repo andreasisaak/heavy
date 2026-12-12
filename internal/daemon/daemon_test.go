@@ -113,7 +113,6 @@ func TestNewerHeavyTakesOverAnIdleDaemon(t *testing.T) {
 		{`{"protocol":1,"version":"0.9.0","stamp":""}`, false},
 		{`{"protocol":1,"version":"1.0.0","stamp":"own"}`, false},
 		{`{"protocol":1,"version":"1.0.0","stamp":"stale"}`, false},
-		// critic 6: a heavy that only reads (guard, shim, herdr refresh, dashboard) replaces no daemon
 		{`{"protocol":1,"version":"1.0.1","stamp":"","reader":true}`, false},
 	}
 	for _, current := range cases {
@@ -131,7 +130,6 @@ func TestNewerHeavyTakesOverAnIdleDaemon(t *testing.T) {
 			if err := running.ended(t); err != nil || exists(filepath.Join(running.state, "daemon.sock")) {
 				t.Fatalf("%s: Run = %v with the socket left %v; want the daemon gone", current.hello, err, exists(filepath.Join(running.state, "daemon.sock")))
 			}
-			// heavy-37 2026-11-08: the end names the identity of the newer heavy apart from the daemon's own
 			var newer protocol.Hello
 			if err := json.Unmarshal([]byte(current.hello), &newer); err != nil {
 				t.Fatal(err)
@@ -267,7 +265,6 @@ func TestConnectReportsTheRefusalOfTheDaemon(t *testing.T) {
 	if want := "heavy: the running daemon speaks protocol 2, this heavy 1; restart the session"; err == nil || err.Error() != want {
 		t.Fatalf("Connect error = %v, want %q", err, want)
 	}
-	// critic 5.1: a refusal does not change by asking again, so a monitor can tell it from a lost daemon
 	var refused *daemon.RefusedError
 	if !errors.As(err, &refused) || refused.Text != err.Error() {
 		t.Fatalf("Connect error %#v is no RefusedError with its text", err)
@@ -286,7 +283,6 @@ func TestConnectWithAMissingBinaryIsAnError(t *testing.T) {
 	}
 }
 
-// V43: the step that detaches the daemon fails with what it said
 func TestConnectWhoseDetachingStepFailsNamesItsOutput(t *testing.T) {
 	state := testkit.StateDir(t)
 	binary := filepath.Join(t.TempDir(), "heavy")
@@ -302,7 +298,6 @@ func TestConnectWhoseDetachingStepFailsNamesItsOutput(t *testing.T) {
 	}
 }
 
-// daemonPid reads the pid the daemon wrote into its lock file.
 func daemonPid(t *testing.T, state string) int {
 	t.Helper()
 	data, err := os.ReadFile(filepath.Join(state, "daemon.lock"))
@@ -487,7 +482,6 @@ func TestTerminatedDaemonRemovesItsSocketAndLogsTheEnd(t *testing.T) {
 	}
 }
 
-// pluginBinary lays out a plugin of the given version around a copy of the heavy binary and returns its path.
 func pluginBinary(t *testing.T, version string) string {
 	t.Helper()
 	root := t.TempDir()
@@ -510,7 +504,6 @@ func pluginBinary(t *testing.T, version string) string {
 	return binary
 }
 
-// register announces a run of this test on its own connection and returns the daemon's first answer.
 func register(t *testing.T, state string) (protocol.Message, net.Conn) {
 	t.Helper()
 	_, reader, connection := greet(t, state, `{"protocol":1,"version":"","stamp":""}`)
@@ -550,8 +543,6 @@ func TestIdleTimeCountsFromTheEndOfTheLastRun(t *testing.T) {
 	}
 }
 
-// announce sends a registration on a fresh connection and returns the daemon's first answer and the reader of
-// the connection.
 func announce(t *testing.T, state string, registration protocol.Register) (protocol.Message, *bufio.Reader) {
 	t.Helper()
 	_, reader, connection := greet(t, state, `{"protocol":1,"version":"","stamp":""}`)
@@ -642,7 +633,6 @@ func TestDaemonThatEndsWithRunsLetsTheNextOneWaitForThem(t *testing.T) {
 	}
 }
 
-// status asks the daemon for the queue on a fresh connection.
 func status(t *testing.T, state string) []protocol.RunStatus {
 	t.Helper()
 	_, reader, connection := greet(t, state, `{"protocol":1,"version":"","stamp":""}`)
@@ -656,7 +646,6 @@ func status(t *testing.T, state string) []protocol.RunStatus {
 	return answer.Status.Runs
 }
 
-// bin/test_heavy.py:332 and :347: a finished run stays 30 s with its result, then leaves the status
 func TestFinishedRunStaysThirtySecondsInTheStatus(t *testing.T) {
 	current := startDaemon(t, protocol.Identity{})
 	started, connection := register(t, current.state)

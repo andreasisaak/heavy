@@ -6,10 +6,6 @@ import (
 	"time"
 )
 
-// admit starts the first waiting run in queue order that may start. A run whose checkout has an active run waits
-// for it, and the runs behind may pass. A run that does not fit beside the active ones lets the runs behind it pass
-// that do fit, until it has waited BackfillFor; from then on it keeps every run behind it waiting, so a big run
-// cannot wait forever behind a stream of small ones (V52).
 func admit(state State, m Measurements, cfg Config, now time.Time) (Action, bool) {
 	var active, waiting []Run
 	checkouts := map[string]bool{}
@@ -22,7 +18,7 @@ func admit(state State, m Measurements, cfg Config, now time.Time) (Action, bool
 			checkouts[run.Checkout] = true
 		}
 	}
-	if len(active) >= cfg.Load.MaxParallel {
+	if len(active) >= cfg.Load.ParallelLimit() {
 		return Action{}, false
 	}
 	for _, run := range active {
@@ -41,26 +37,27 @@ func admit(state State, m Measurements, cfg Config, now time.Time) (Action, bool
 			continue
 		}
 		if fits(run, active, m, cfg) {
-			return Action{Kind: Start, ID: run.ID, Cores: cores(len(active) == 0 && m.OtherActive == 0, m)}, true
+			return Action{Kind: Start, ID: run.ID, Cores: cores(aloneOnTheMachine(active, m), m)}, true
 		}
-		if now.Sub(run.Arrived) >= cfg.BackfillFor {
+		if keepsTheRunsBehindWaiting(run, cfg, now) {
 			return Action{}, false
 		}
 	}
 	return Action{}, false
 }
 
-// fits checks the memory, load and swap conditions of design G4 for a run beside the active ones. A run beside which
-// nothing is active on the whole machine always fits: waiting frees nothing when heavy runs nothing (V2 of the
-// plan). Beside own runs a run needs an expected peak: that of its history, or unpredicted_peak_bytes when the
-// personal list names it. Beside the runs of other users alone it may start without one, since waiting for a
-// machine without runs could last forever, and then needs the reserve.
+func keepsTheRunsBehindWaiting(run Run, cfg Config, now time.Time) bool {
+	return now.Sub(run.Arrived) >= cfg.BackfillFor
+}
+
 func fits(run Run, active []Run, m Measurements, cfg Config) bool {
 	return len(shortfalls(run, active, m, cfg)) == 0
 }
 
-// expectedPeak is the peak memory to expect of a run: that of its history, else the estimate of the personal list
-// for a run without history. known is false when neither is there; the peak is 0 then.
+func aloneOnTheMachine(active []Run, m Measurements) bool {
+	return len(active) == 0 && m.OtherActive == 0
+}
+
 func expectedPeak(run Run, cfg Config) (bytes int64, known bool) {
 	if run.Predicted {
 		return run.PredictedBytes, true
@@ -68,9 +65,6 @@ func expectedPeak(run Run, cfg Config) (bytes int64, known bool) {
 	return cfg.Load.UnpredictedPeakBytes, cfg.Load.UnpredictedPeakBytes > 0
 }
 
-// claimed is the memory the active runs without history may still take: for each the part of the estimate its
-// measured peak has not reached. The free memory does not show it yet, since a run takes its memory only as it
-// goes; without the estimate nothing is claimed.
 func claimed(active []Run, cfg Config) int64 {
 	var total int64
 	for _, run := range active {
@@ -81,7 +75,6 @@ func claimed(active []Run, cfg Config) int64 {
 	return total
 }
 
-// available is the free memory of the VM; without a VM measurement, the free part of the host's memory.
 func available(m Measurements) int64 {
 	if m.VMMeasured {
 		return m.VMAvailableBytes
@@ -89,7 +82,6 @@ func available(m Measurements) int64 {
 	return m.HostMemoryBytes * int64(m.HostFreePercent) / 100
 }
 
-// cores is HEAVY_CPUS of a run that starts: all cores alone on the machine, else the cores the load leaves, at least one.
 func cores(alone bool, m Measurements) int {
 	if alone {
 		return m.Cores

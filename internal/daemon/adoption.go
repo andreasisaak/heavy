@@ -10,8 +10,6 @@ import (
 	"strconv"
 )
 
-// adoptionMark is the file a daemon that ends with runs leaves, so the next one lets their clients announce them
-// first, as after a crash.
 const adoptionMark = "daemon.runs"
 
 func leaveAdoptionMark(state string, runs int, logger *slog.Logger) {
@@ -21,7 +19,6 @@ func leaveAdoptionMark(state string, runs int, logger *slog.Logger) {
 	}
 }
 
-// takeAdoptionMark reports and removes the mark of a daemon that ended with runs.
 func takeAdoptionMark(state string, logger *slog.Logger) (bool, error) {
 	path := filepath.Join(state, adoptionMark)
 	err := os.Remove(path)

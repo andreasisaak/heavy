@@ -62,7 +62,6 @@ func TestLoadRejectsEveryOtherShape(t *testing.T) {
 	}
 }
 
-// A newer heavy may know more keys of the machine configuration; an older one on the same machine reads the rest.
 func TestLoadIgnoresAKeyOfANewerHeavy(t *testing.T) {
 	path := configFile(t, `{"max_parallel": 8, "slots": "/var/lib/heavy/slots", "fair": true}`)
 

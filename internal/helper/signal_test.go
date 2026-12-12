@@ -217,7 +217,6 @@ func TestSignalStopsOnlyTheProcessThatStillCarriesTheTag(t *testing.T) {
 	second := startSleep(t)
 	writeEnvironment(t, root, first, "HEAVY_RUN=run-1")
 	writeEnvironment(t, root, second, "HEAVY_RUN=run-1")
-	// The second process loses the tag between find and signal.
 	writeEnvironment(t, root, second, "HEAVY_RUN=run-2")
 
 	response := signalRequest(t, root, syscall.Kill, "run-1", "STOP", []int{first, second})

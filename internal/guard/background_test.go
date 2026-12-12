@@ -8,7 +8,6 @@ import (
 
 const missingDirectory = "/tmp/heavy-missing-directory"
 
-// noMissingDirectory makes sure the directory the tee cases name does not exist, as they need.
 func noMissingDirectory(t *testing.T) {
 	t.Helper()
 	if _, err := os.Stat(missingDirectory); !os.IsNotExist(err) {
@@ -23,7 +22,6 @@ func conflictReason(targets, cause, example string) string {
 		`echo "` + strings.Fields(example)[0] + ` $exit_status"; exit $exit_status`
 }
 
-// test_heavy_guard.py:374
 func TestBackgroundHeavyCommandAnotherHookRewritesIsDenied(t *testing.T) {
 	noMissingDirectory(t)
 	_, worktree := listed(t)
@@ -42,7 +40,6 @@ func TestBackgroundHeavyCommandAnotherHookRewritesIsDenied(t *testing.T) {
 	}
 }
 
-// test_heavy_guard.py:403
 func TestOtherRedirectsStayRewritable(t *testing.T) {
 	noMissingDirectory(t)
 	_, worktree := listed(t)
@@ -68,7 +65,6 @@ func TestOtherRedirectsStayRewritable(t *testing.T) {
 	}
 }
 
-// test_heavy_guard.py:762
 func TestBackgroundCallThatStartsHeavyInAFormOtherHooksRewriteIsDenied(t *testing.T) {
 	got := guardOf(t, "heavy make ci > /tmp/ci.log 2>&1", temporaryDirectory(t), true)
 

@@ -11,7 +11,6 @@ import (
 	"github.com/andreasisaak/heavy/internal/monitor"
 )
 
-// procTree writes a /proc tree: every key is a path below the root, every value the file's content.
 func procTree(t *testing.T, files map[string]string) string {
 	t.Helper()
 	root := t.TempDir()
@@ -27,7 +26,6 @@ func procTree(t *testing.T, files map[string]string) string {
 	return root
 }
 
-// statLine is /proc/<pid>/stat with the parent in field 4 and the start in field 22, in ticks since boot.
 func statLine(pid, name, parent, startTicks string) string {
 	return pid + " (" + name + ") S " + parent + " " + strings.Repeat("0 ", 17) + startTicks + " 1000 200\n"
 }
@@ -49,7 +47,6 @@ func TestReadProcProcessReadsParentProgramAndStart(t *testing.T) {
 	}
 }
 
-// in code mode Claude Code restarts itself as the version file, which the kernel names 2.1.333 as well
 func TestReadProcProcessOfTheCodeModeChildIsItsVersionFile(t *testing.T) {
 	root := procTree(t, map[string]string{
 		"stat":         bootFile,
@@ -93,7 +90,7 @@ func TestReadProcProcessWithABrokenStatIsAnError(t *testing.T) {
 
 	_, err := monitor.ReadProcProcess(root, 4711)
 
-	want := "heavy: " + root + "/4711/stat: expected <pid> (<name>) and 20 fields with the parent and the start, got \"4711 (claude) S 812 1 2\\n\""
+	want := "heavy: " + root + "/4711/stat: expected the start in ticks since boot as field 22 of proc(5), got \"4711 (claude) S 812 1 2\\n\""
 	if err == nil || err.Error() != want {
 		t.Fatalf("ReadProcProcess error = %v, want %q", err, want)
 	}

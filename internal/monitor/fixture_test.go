@@ -15,7 +15,6 @@ import (
 	"github.com/andreasisaak/heavy/internal/testkit"
 )
 
-// output collects what the monitor writes, safe for the monitor's goroutine and the test.
 type output struct {
 	mutex sync.Mutex
 	text  strings.Builder
@@ -33,7 +32,6 @@ func (o *output) String() string {
 	return o.text.String()
 }
 
-// waitFor waits until the output is exactly want.
 func (o *output) waitFor(t *testing.T, name, want string) {
 	t.Helper()
 	deadline := time.Now().Add(patience)
@@ -45,7 +43,6 @@ func (o *output) waitFor(t *testing.T, name, want string) {
 	}
 }
 
-// failingWriter refuses every write and counts the attempts.
 type failingWriter struct {
 	mutex    sync.Mutex
 	attempts int
@@ -58,7 +55,6 @@ func (w *failingWriter) Write([]byte) (int, error) {
 	return 0, fmt.Errorf("fake: stdout is closed")
 }
 
-// tree is a fake process table.
 type tree map[int]monitor.Process
 
 func (t tree) process(pid int) (monitor.Process, error) {
@@ -69,17 +65,14 @@ func (t tree) process(pid int) (monitor.Process, error) {
 	return process, nil
 }
 
-// monitorPID is the PID of the monitor in the fake process tree: its shell is 50, Claude Code is 20.
 const (
 	monitorPID = 100
 	claudePID  = 20
 )
 
 var (
-	// claudeStart is the start of Claude Code in the fake process tree.
 	claudeStart = time.Unix(1794139000, 0)
-	// registered is the time of the fixture's registrations, after the start of Claude Code.
-	registered = claudeStart.Add(100 * time.Second)
+	registered  = claudeStart.Add(100 * time.Second)
 )
 
 func processTree() tree {
@@ -90,8 +83,6 @@ func processTree() tree {
 	}
 }
 
-// fixture is a state directory with the monitor's stdout and stderr, and dependencies that reach the fake daemon
-// of that directory.
 type fixture struct {
 	state  string
 	stdout *output
@@ -126,7 +117,6 @@ func (f *fixture) registerAt(t *testing.T, pid int, session, checkout string, at
 	}
 }
 
-// running is a monitor started in the background.
 type running struct {
 	cancel context.CancelFunc
 	done   chan error
@@ -141,7 +131,6 @@ func start(t *testing.T, deps monitor.Dependencies) *running {
 	return run
 }
 
-// result waits for Run to return on its own.
 func (r *running) result(t *testing.T) error {
 	t.Helper()
 	select {
@@ -153,7 +142,6 @@ func (r *running) result(t *testing.T) error {
 	}
 }
 
-// stop ends the monitor's context; Run must return nil.
 func (r *running) stop(t *testing.T) {
 	t.Helper()
 	r.cancel()
@@ -162,7 +150,6 @@ func (r *running) stop(t *testing.T) {
 	}
 }
 
-// eventFor is an event about a run of the session.
 func eventFor(session, line string) protocol.Event {
 	return protocol.Event{Session: session, Line: line}
 }

@@ -8,8 +8,6 @@ import (
 	"github.com/andreasisaak/heavy/internal/helper"
 )
 
-// critic 5.1: a run's tagged processes inside a container that ran before the run (docker compose exec) are the
-// run's load, not foreign load, so they leave the container's memory
 func TestUntaggedTakesTheTaggedProcessesOutOfTheirContainers(t *testing.T) {
 	usage := []helper.Container{{ID: "app", RSSBytes: 3 << 30}, {ID: "db", RSSBytes: 1 << 30}}
 	tagged := []helper.Process{

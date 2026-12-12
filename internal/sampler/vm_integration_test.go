@@ -22,7 +22,6 @@ import (
 	"github.com/andreasisaak/heavy/internal/sampler"
 )
 
-// realDocker is the docker program of the machine; the tests use only containers and images named heavy-probe-*.
 func realDocker(t *testing.T) string {
 	t.Helper()
 	docker, found := detect.RealProgram("docker", os.Getenv("PATH"))
@@ -32,7 +31,6 @@ func realDocker(t *testing.T) string {
 	return docker
 }
 
-// linuxBuild builds heavy for the VM, as bin/heavy-linux.
 func linuxBuild(t *testing.T) string {
 	t.Helper()
 	output := filepath.Join(t.TempDir(), "heavy-linux")
@@ -53,8 +51,6 @@ func dockerRun(t *testing.T, docker string, arguments ...string) string {
 	return strings.TrimSpace(string(output))
 }
 
-// probeVM is a VM sampler with a probe image and container; both go when the test ends, and no heavy-probe-*
-// container may stay behind.
 func probeVM(t *testing.T, docker string) *sampler.VM {
 	t.Helper()
 	tag := fmt.Sprintf("%d", time.Now().UnixNano())
@@ -71,7 +67,6 @@ func probeVM(t *testing.T, docker string) *sampler.VM {
 	return vm
 }
 
-// noProbeLeft checks, after every other cleanup of the test, that no heavy-probe-* container stayed behind.
 func noProbeLeft(t *testing.T, docker string) {
 	t.Helper()
 	t.Cleanup(func() {
@@ -81,8 +76,6 @@ func noProbeLeft(t *testing.T, docker string) {
 	})
 }
 
-// plan 3.1: in a probe container, `docker exec -e HEAVY_RUN=probe sh -c 'sleep 30 & sleep 30'` gives two tagged
-// processes; the helper finds both with their memory and the container they run in
 func TestVMFindsTheTaggedProcessesOfAProbeContainer(t *testing.T) {
 	docker := realDocker(t)
 	noProbeLeft(t, docker)
@@ -132,7 +125,6 @@ func TestVMFindsTheTaggedProcessesOfAProbeContainer(t *testing.T) {
 	}
 }
 
-// plan 3.1 and EC-2: docker that cannot be reached leaves the VM unmeasured with the reason
 func TestVMWithoutAReachableDockerIsNotMeasured(t *testing.T) {
 	t.Setenv("DOCKER_HOST", "unix:///nonexistent")
 	vm := unreachableVM(t, realDocker(t))
@@ -141,12 +133,12 @@ func TestVMWithoutAReachableDockerIsNotMeasured(t *testing.T) {
 	_, err := vm.Sample()
 	machine.VMFailed(err)
 
-	if !errors.Is(err, sampler.ErrNotReachable) || machine.VMStatus() != platform.Docker+": not measured (docker not reachable)" {
-		t.Fatalf("Sample error %v, status %q", err, machine.VMStatus())
+	line, measured := machine.VMStatus()
+	if !errors.Is(err, sampler.ErrNotReachable) || line != platform.Docker+": not measured (docker not reachable)" || measured {
+		t.Fatalf("Sample error %v, status %q, measured %v", err, line, measured)
 	}
 }
 
-// unreachableVM is a VM sampler that never gets to start a container.
 func unreachableVM(t *testing.T, docker string) *sampler.VM {
 	t.Helper()
 	return sampler.NewVM(sampler.VMOptions{

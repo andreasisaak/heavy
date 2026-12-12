@@ -50,13 +50,11 @@ func pluginOf(t *testing.T, version string) herdr.Plugin {
 	return herdr.Plugin{Data: t.TempDir(), Version: version, Heavy: "/plugins/heavy " + version + "/bin/heavy"}
 }
 
-// manifestOf writes a manifest of version into the plugin's folder, as an installed heavy of that version would.
 func manifestOf(t *testing.T, plugin herdr.Plugin, version string) string {
 	t.Helper()
 	return manifestAt(t, plugin, version, installed(t, version))
 }
 
-// manifestAt writes a manifest of version whose commands run heavy.
 func manifestAt(t *testing.T, plugin herdr.Plugin, version, heavy string) string {
 	t.Helper()
 	other := herdr.Plugin{Data: plugin.Data, Version: version, Heavy: heavy}
@@ -66,7 +64,6 @@ func manifestAt(t *testing.T, plugin herdr.Plugin, version, heavy string) string
 	return other.Manifest()
 }
 
-// installed is the path of a heavy binary of version that exists, as in the plugin cache.
 func installed(t *testing.T, version string) string {
 	t.Helper()
 	heavy := filepath.Join(t.TempDir(), "heavy", version, "bin", "heavy")
@@ -88,7 +85,6 @@ func readManifest(t *testing.T, plugin herdr.Plugin) string {
 	return string(data)
 }
 
-// G12: the manifest lies in CLAUDE_PLUGIN_DATA and runs this version's heavy by its absolute path
 func TestManifestRunsThisHeavyByItsAbsolutePath(t *testing.T) {
 	plugin := pluginOf(t, "1.0.1")
 
@@ -99,7 +95,6 @@ func TestManifestRunsThisHeavyByItsAbsolutePath(t *testing.T) {
 	check(t, "manifest", readManifest(t, plugin), manifest101)
 }
 
-// G12: versions compare as numbers, and a heavy of an older or the same version leaves the manifest as it is
 func TestManifestOfAnOlderVersionIsReplacedOnlyByANewerOne(t *testing.T) {
 	cases := []struct {
 		present, this string
@@ -152,7 +147,6 @@ func TestManifestWithAVersionHeavyDidNotWriteFailsWithTheLine(t *testing.T) {
 	}
 }
 
-// a heavy outside a plugin, such as one built for a test, has no version to write
 func TestManifestOfAHeavyWithoutVersionFails(t *testing.T) {
 	plugin := pluginOf(t, "")
 
@@ -194,7 +188,6 @@ func TestManifestFailsWithThePathWhenItCannotBeRead(t *testing.T) {
 	check(t, "error", errorText(err), "heavy: reading the herdr plugin manifest: read "+plugin.ManifestPath()+": is a directory")
 }
 
-// a path with a quote, a backslash or a control character stays one TOML string
 func TestManifestQuotesThePathAsATomlString(t *testing.T) {
 	plugin := pluginOf(t, "1.0.1")
 	plugin.Heavy = "/plugins/he\"avy\\\t/bin/heavy"

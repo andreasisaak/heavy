@@ -10,11 +10,8 @@ import (
 	"github.com/andreasisaak/heavy/internal/lists"
 )
 
-// jsonBlocks are the fenced json blocks of a Markdown file.
 var jsonBlocks = regexp.MustCompile("(?s)```json\n(.*?)```")
 
-// plan 6.4: every example list in the skills loads as the list it shows, so a session that copies one gets a list
-// the hook takes; the setup skill shows at least the entry fields red, exclusive and restart
 func TestExampleListsOfTheSkillsLoad(t *testing.T) {
 	found := 0
 	for _, skill := range []string{"../../skills/setup/SKILL.md", "../../skills/herdr/SKILL.md"} {

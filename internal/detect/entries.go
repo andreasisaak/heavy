@@ -7,7 +7,6 @@ import (
 	"github.com/andreasisaak/heavy/internal/shell"
 )
 
-// programAliases are programs that list entries name by another file name.
 var programAliases = map[string]string{"gmake": "make"}
 
 func programName(word string) string {
@@ -18,7 +17,6 @@ func programName(word string) string {
 	return name
 }
 
-// readsOnly reports a shell that only checks the syntax of its script (`bash -n run.sh`, `-o noexec`) and runs none of it.
 func readsOnly(words []string) bool {
 	if !shell.IsShell(words[0]) {
 		return false
@@ -35,7 +33,6 @@ func readsOnly(words []string) bool {
 	return false
 }
 
-// programOf returns the file name of the program and its arguments; a script a shell runs (`bash -x run.sh`) is the program.
 func programOf(words []string) (string, []string) {
 	program := programName(words[0])
 	if shell.IsShell(words[0]) {
@@ -52,7 +49,6 @@ func programOf(words []string) (string, []string) {
 	return program, words[1:]
 }
 
-// matches reports whether the program matches and the rest of the entry appears in the arguments, in order.
 func matches(entry []string, program string, arguments []string) bool {
 	if entry[0] != program {
 		return false
@@ -70,8 +66,6 @@ func matches(entry []string, program string, arguments []string) bool {
 	return true
 }
 
-// excepted reports whether one of the exceptions is among the words and variables the call carries: one ending in
-// "=" needs that variable with a value that is not empty, any other the exact word.
 func excepted(unless, carried []string) bool {
 	for _, exception := range unless {
 		for _, word := range carried {

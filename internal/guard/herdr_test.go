@@ -8,8 +8,6 @@ import (
 	"github.com/andreasisaak/heavy/internal/herdr"
 )
 
-// pluginOf is the herdr plugin of a heavy of version in a plugin cache inside data, generated into data. Its
-// binary exists, since a manifest whose heavy is gone is rewritten whatever its version.
 func pluginOf(t *testing.T, data, version string) herdr.Plugin {
 	t.Helper()
 	heavy := filepath.Join(data, "cache", "heavy", version, "bin", "heavy")
@@ -31,8 +29,6 @@ func manifestIn(t *testing.T, plugin herdr.Plugin) string {
 	return string(data)
 }
 
-// G12: /reload-plugins starts no SessionStart, so the guard of the reloaded, newer heavy writes the manifest of
-// an older one again; a manifest of the same or a newer version stays
 func TestGuardAfterAReloadRewritesTheHerdrPluginOfAnOlderVersion(t *testing.T) {
 	for _, current := range []struct{ present, this, after string }{
 		{"1.0.0", "1.0.1", "1.0.1"},
@@ -55,7 +51,6 @@ func TestGuardAfterAReloadRewritesTheHerdrPluginOfAnOlderVersion(t *testing.T) {
 	}
 }
 
-// design G15: an error of heavy's own denies the call and names the file, the expected form and what it found
 func TestGuardDeniesWhenTheHerdrPluginCannotBeGenerated(t *testing.T) {
 	world := newWorld(t)
 	world.herdr = pluginOf(t, t.TempDir(), "1.0.1")

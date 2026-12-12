@@ -8,8 +8,6 @@ import (
 	"github.com/andreasisaak/heavy/internal/protocol"
 )
 
-// The expected answers of the cases.
-
 func queued(command string) string {
 	return "{ " + command + `; }; exit_status=$?; echo "heavy $exit_status"; exit $exit_status`
 }
@@ -33,7 +31,6 @@ func denial(reason string) *answer {
 	return &answer{output{HookEventName: "PreToolUse", PermissionDecision: "deny", PermissionDecisionReason: reason}}
 }
 
-// contextOf is the additional context of a rewrite.
 func contextOf(targets, how, status, command string) string {
 	return "Queued behind heavy: " + targets + ". " + how + ", so it starts as soon as this machine has room for it. " +
 		status + " " + keepWorking + " " + targeted + " Running: " + command

@@ -8,8 +8,6 @@ import (
 	"github.com/andreasisaak/heavy/internal/helper"
 )
 
-// ReadProcHost measures a Linux host from the /proc root: MemTotal, MemAvailable and the swap of meminfo, pswpout
-// of vmstat, the load of one minute and the processors. The share of free memory is MemAvailable in MemTotal.
 func ReadProcHost(root string, pageSize int64) (HostSample, error) {
 	machine, err := helper.ReadSample(helper.Options{Root: root, PageSize: pageSize})
 	if err != nil {

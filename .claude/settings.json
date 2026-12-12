@@ -1,0 +1,12 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit|MultiEdit",
+        "hooks": [
+          {"type": "command", "command": "cd \"$CLAUDE_PROJECT_DIR\" && program=\"${TMPDIR:-/tmp}/heavy-doccheck-$(id -u)\" && go build -o \"$program\" ./scripts/doccheck && exec \"$program\" -hook"}
+        ]
+      }
+    ]
+  }
+}
