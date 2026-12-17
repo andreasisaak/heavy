@@ -269,7 +269,7 @@ func TestBuildScriptRefusesAnUnknownMode(t *testing.T) {
 
 	got := plugin.run(t, plugin.path, "lunch")
 
-	want := outcome{exitStatus: 64, stderr: "heavy: build.sh takes the mode session-start, guard, stop, monitor or stamp, got lunch\n"}
+	want := outcome{exitStatus: 64, stderr: "heavy: build.sh takes the mode session-start, guard, step, stop, monitor or stamp, got lunch\n"}
 	if got != want {
 		t.Fatalf("build.sh = %+v, want %+v", got, want)
 	}

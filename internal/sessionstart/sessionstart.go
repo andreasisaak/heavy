@@ -42,11 +42,11 @@ func Run(stdin io.Reader, stdout, stderr io.Writer, deps Dependencies) int {
 		fmt.Fprintf(stderr, "heavy: expected a session_id in the SessionStart input, got %s\n", strings.TrimSpace(string(raw)))
 		return 1
 	}
-	if err := writeEnvironment(start, deps, stderr); err != nil {
+	if err := writeOwnerMarker(start.SessionID); err != nil {
 		fmt.Fprintln(stderr, err)
 		return 1
 	}
-	if err := writeOwnerMarker(start.SessionID); err != nil {
+	if err := writeEnvironment(start, deps, stderr); err != nil {
 		fmt.Fprintln(stderr, err)
 		return 1
 	}

@@ -1,6 +1,7 @@
 package client
 
 import (
+	"cmp"
 	"fmt"
 	"log/slog"
 	"os"
@@ -44,7 +45,7 @@ func describe(options Options) (protocol.Register, []*regexp.Regexp, error) {
 	}
 	return protocol.Register{
 		Label: name, Command: options.Argv, Directory: options.Directory, Checkout: checkout, Worktree: worktree,
-		Session: os.Getenv("HEAVY_SESSION"), Agent: options.Agent, Pane: os.Getenv("HERDR_PANE_ID"), ClientPID: os.Getpid(),
+		Session: sessionOf(), Agent: options.Agent, Pane: os.Getenv("HERDR_PANE_ID"), ClientPID: os.Getpid(),
 		Exclusive: entry.Exclusive, Restart: entry.Restart,
 	}, entry.Red, nil
 }
@@ -70,4 +71,8 @@ func environment() map[string]string {
 		variables[name] = value
 	}
 	return variables
+}
+
+func sessionOf() string {
+	return cmp.Or(os.Getenv("CODEX_THREAD_ID"), os.Getenv("HEAVY_SESSION"))
 }

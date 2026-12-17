@@ -38,11 +38,8 @@ func Deny(stdout io.Writer, reason string) error {
 }
 
 func respond(stdin io.Reader, deps Dependencies) (*answer, error) {
-	// /reload-plugins starts no SessionStart, so the guard keeps the herdr plugin current as well.
-	if deps.HerdrPlugin.Data != "" {
-		if err := deps.HerdrPlugin.Generate(); err != nil {
-			return nil, err
-		}
+	if err := regenerateHerdrPluginAfterReload(deps); err != nil {
+		return nil, err
 	}
 	data, err := io.ReadAll(stdin)
 	if err != nil {
@@ -116,4 +113,11 @@ func heavyAt(current call, found []detect.Match, runs []startedRun) func(start, 
 		}
 		return false
 	}
+}
+
+func regenerateHerdrPluginAfterReload(deps Dependencies) error {
+	if deps.HerdrPlugin.Data == "" {
+		return nil
+	}
+	return deps.HerdrPlugin.Generate()
 }

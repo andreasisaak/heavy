@@ -53,6 +53,9 @@ func writeStep(stdout io.Writer, verdict stepAnswer) error {
 }
 
 func step(stdin io.Reader, deps Dependencies) (stepAnswer, error) {
+	if err := regenerateHerdrPluginAfterReload(deps); err != nil {
+		return stepAnswer{}, err
+	}
 	data, err := io.ReadAll(stdin)
 	if err != nil {
 		return stepAnswer{}, fmt.Errorf("heavy: reading the step input from stdin: %w", err)
