@@ -13,6 +13,11 @@ const (
 		"End your turn only when no such work is left. " +
 		"A run that names one to three test files stays outside the queue. " +
 		"Running: %s"
+	foregroundContextText = "Queued behind heavy: %s. " +
+		"%s; the command waits in the foreground until this machine has room for it, then runs. " +
+		"%s " +
+		"Do not stop it to start it again. " +
+		"Running: %s"
 	filtersNote = " The hook removed %s behind the heavy run, so the user can follow its output live; " +
 		"read the end of the task output when you are woken."
 	subagentReason = "Subagents start no heavy runs: %s would wait in the machine-wide queue and take a place there for minutes. " +

@@ -22,6 +22,8 @@ type toolInput struct {
 	fields     map[string]json.RawMessage
 	command    string
 	background bool
+	// foreground keeps a queued run in the foreground with no field of Claude's added: Codex waits for a long command.
+	foreground bool
 }
 
 func decodeHookInput(data []byte) (hookInput, error) {
@@ -74,8 +76,10 @@ func (t toolInput) updated(command string) (map[string]json.RawMessage, error) {
 		fields[name] = value
 	}
 	fields["command"] = encoded
-	fields["run_in_background"] = json.RawMessage("true")
-	fields["timeout"] = json.RawMessage(backgroundLimit)
+	if !t.foreground {
+		fields["run_in_background"] = json.RawMessage("true")
+		fields["timeout"] = json.RawMessage(backgroundLimit)
+	}
 	return fields, nil
 }
 

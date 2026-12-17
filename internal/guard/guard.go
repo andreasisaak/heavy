@@ -56,6 +56,11 @@ func respond(stdin io.Reader, deps Dependencies) (*answer, error) {
 	if err != nil {
 		return nil, err
 	}
+	return judge(input, tool, deps)
+}
+
+// judge is the verdict on one Bash call, as a hook answer in Claude's form; nil lets the call run unchanged.
+func judge(input hookInput, tool toolInput, deps Dependencies) (*answer, error) {
 	current, err := parseCall(tool.command)
 	if err != nil {
 		deps.Log.Warn("the call is no valid Bash, so the guard lets it run for Bash to report", "error", err.Error())

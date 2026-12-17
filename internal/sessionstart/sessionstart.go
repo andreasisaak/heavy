@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -45,6 +46,10 @@ func Run(stdin io.Reader, stdout, stderr io.Writer, deps Dependencies) int {
 		fmt.Fprintln(stderr, err)
 		return 1
 	}
+	if err := writeOwnerMarker(start.SessionID); err != nil {
+		fmt.Fprintln(stderr, err)
+		return 1
+	}
 	retired := retireEarlierShims(deps, stderr)
 	pointed := current.Point(deps.StateDirectory, deps.Root, true)
 	if pointed != nil {
@@ -71,6 +76,30 @@ func Run(stdin io.Reader, stdout, stderr io.Writer, deps Dependencies) int {
 		return 1
 	}
 	return 0
+}
+
+// OwnerFolder holds one marker per Claude session whose heavy runs as a step of the hook dispatcher, relative to the
+// home folder: the dispatcher calls heavy only for a session with that marker, so a session that still has heavy's own
+// PreToolUse hook is not queued twice.
+const OwnerFolder = ".cache/heavy/owner"
+
+func writeOwnerMarker(session string) error {
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return fmt.Errorf("heavy: finding the home folder for the owner marker of session %s: %w", session, err)
+	}
+	if strings.ContainsAny(session, "/\x00") {
+		return fmt.Errorf("heavy: session id %q holds a slash or NUL, expected a plain name for the owner marker", session)
+	}
+	folder := filepath.Join(home, OwnerFolder)
+	if err := os.MkdirAll(folder, 0o755); err != nil {
+		return fmt.Errorf("heavy: creating the owner folder %s: %w", folder, err)
+	}
+	path := filepath.Join(folder, session)
+	if err := os.WriteFile(path, nil, 0o644); err != nil {
+		return fmt.Errorf("heavy: writing the owner marker %s: %w", path, err)
+	}
+	return nil
 }
 
 func writeEnvironment(start input, deps Dependencies, stderr io.Writer) error {

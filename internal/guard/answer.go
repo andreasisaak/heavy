@@ -27,7 +27,7 @@ func denial(reason string) *answer {
 }
 
 func rewrite(tool toolInput, command, how string, targets []string, session string, deps Dependencies) (*answer, error) {
-	if !tool.background {
+	if !tool.background && !tool.foreground {
 		body := terminated(command)
 		if !strings.HasSuffix(body, "\n") {
 			body += " "
@@ -42,6 +42,11 @@ func rewrite(tool toolInput, command, how string, targets []string, session stri
 	fields, err := tool.updated(command)
 	if err != nil {
 		return nil, err
+	}
+
+	if tool.foreground {
+		return &answer{output{HookEventName: "PreToolUse", UpdatedInput: fields,
+			AdditionalContext: fmt.Sprintf(foregroundContextText, targetList(targets), how, queueStatus(status, deps.Now()), command)}}, nil
 	}
 	context := fmt.Sprintf(contextText, targetList(targets), how, queueStatus(status, deps.Now()), command)
 	if session != "" && !slices.Contains(status.Monitors, session) {

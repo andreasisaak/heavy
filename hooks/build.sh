@@ -206,9 +206,9 @@ quote() {
 main() {
 	mode=${1-}
 	case $mode in
-	session-start | guard | stop | monitor | stamp) ;;
+	session-start | guard | step | stop | monitor | stamp) ;;
 	*)
-		echo "heavy: build.sh takes the mode session-start, guard, stop, monitor or stamp, got $mode" >&2
+		echo "heavy: build.sh takes the mode session-start, guard, step, stop, monitor or stamp, got $mode" >&2
 		return 64
 		;;
 	esac
@@ -227,7 +227,7 @@ main() {
 	if needed "$root" "$mode" && ! build "$root" "$mode"; then
 		if [ ! -x "$root/bin/heavy" ]; then
 			case $mode in
-			guard | stop) return 2 ;;
+			guard | step | stop) return 2 ;;
 			esac
 			return 1
 		fi

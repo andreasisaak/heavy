@@ -32,6 +32,21 @@ func runGuardHook(stdin io.Reader, stdout, stderr io.Writer) int {
 	return 0
 }
 
+// runStepHook is heavy as a step of the hook dispatcher: a typed verdict for Claude Code and Codex alike.
+func runStepHook(stdin io.Reader, stdout, stderr io.Writer) int {
+	dependencies, err := guardDependencies(stderr)
+	if err != nil {
+		err = guard.StepDenial(stdout, err.Error())
+	} else {
+		err = guard.Step(stdin, stdout, dependencies)
+	}
+	if err != nil {
+		fmt.Fprintln(stderr, err)
+		return 1
+	}
+	return 0
+}
+
 func guardDependencies(stderr io.Writer) (guard.Dependencies, error) {
 	binary, err := ownBinary()
 	if err != nil {

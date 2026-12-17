@@ -11,7 +11,7 @@ const usage = "Usage: heavy [--directory <dir>] [--agent <name>] <command> [argu
 	" | heavy --status [--json] | heavy --forward <position>" +
 	" | heavy --pause <id> | heavy --resume <id> | heavy --stop <id>" +
 	" | heavy --dashboard | heavy --monitor [--session <id>] | heavy --daemon | heavy --helper" +
-	" | heavy --hook guard|stop|session-start | heavy --herdr-refresh | heavy --herdr-forward | heavy --help"
+	" | heavy --hook guard|step|stop|session-start | heavy --herdr-refresh | heavy --herdr-forward | heavy --help"
 
 // EX_USAGE of sysexits.h.
 const exitUsage = 64
@@ -63,17 +63,19 @@ func command(arguments []string, stdout, stderr io.Writer) int {
 
 func runHook(arguments []string, stdout, stderr io.Writer) int {
 	if len(arguments) != 1 {
-		fmt.Fprintf(stderr, "heavy: --hook needs one of guard, stop, session-start. %s\n", usage)
+		fmt.Fprintf(stderr, "heavy: --hook needs one of guard, step, stop, session-start. %s\n", usage)
 		return exitUsage
 	}
 	switch arguments[0] {
 	case "guard":
 		return runGuardHook(os.Stdin, stdout, stderr)
+	case "step":
+		return runStepHook(os.Stdin, stdout, stderr)
 	case "stop":
 		return runStopHook(os.Stdin, stdout, stderr)
 	case "session-start":
 		return runSessionStartHook(os.Stdin, stdout, stderr)
 	}
-	fmt.Fprintf(stderr, "heavy: --hook needs one of guard, stop, session-start, got %s. %s\n", arguments[0], usage)
+	fmt.Fprintf(stderr, "heavy: --hook needs one of guard, step, stop, session-start, got %s. %s\n", arguments[0], usage)
 	return exitUsage
 }
